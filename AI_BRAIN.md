@@ -40,6 +40,12 @@ Routed admin shell, User Management and role controls, Celestial Meadows-style i
 - Continue Session resets the full timeout; Logout Now immediately clears the local session.
 - Server-side session revocation will accompany the authentication API.
 
+## Development login and mobile testing
+
+- Until the authentication API is implemented, any non-empty email and password can enter the development UI.
+- Use `admin@rallycourt.local` / `RallyCourt!123` as the consistent temporary admin credential.
+- Vite permits Cloudflare Quick Tunnel subdomains only; host validation remains enabled for other domains.
+
 ## Next work
 
 Persistent authentication with Brevo verification, server-enforced RBAC, module CRUD APIs, court availability, reservation transactions, payment adapters, tickets, and reports.

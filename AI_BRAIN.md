@@ -30,11 +30,19 @@ Build a production-grade court reservation platform using the supplied Rally Cou
 
 ## Current work
 
-Foundation, responsive shell, working light/dark theme, version endpoint, validated database model, and security baseline.
+Routed admin shell, User Management and role controls, Celestial Meadows-style inactivity timeout, login redirect, validated database model, and security baseline.
+
+## Session timeout contract
+
+- Warn after 4 minutes of inactivity and show a 60-second countdown.
+- Logout at 5 minutes and redirect to `/login`.
+- Mouse, keyboard, scroll, click, and touch activity reset the timer while no warning is open.
+- Continue Session resets the full timeout; Logout Now immediately clears the local session.
+- Server-side session revocation will accompany the authentication API.
 
 ## Next work
 
-Authentication with Brevo verification, full RBAC, court availability, reservation transactions, payment adapters, tickets, customer profiling, sales/inventory, and reports.
+Persistent authentication with Brevo verification, server-enforced RBAC, module CRUD APIs, court availability, reservation transactions, payment adapters, tickets, and reports.
 
 ## Commands
 

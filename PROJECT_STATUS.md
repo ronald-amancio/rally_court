@@ -10,8 +10,11 @@
 - [x] React 19 theme-effect rendering issue corrected
 - [x] PostgreSQL and Redis Docker services
 - [x] Environment template and baseline documentation
+- [x] Functional routes for every admin sidebar module
+- [x] User Management with interactive role and status controls
+- [x] Four-minute inactivity warning and five-minute login redirect
 - [ ] Brevo email verification
-- [ ] Full authentication and RBAC
+- [ ] Persistent authentication and server-enforced RBAC
 - [ ] Transactional court availability and reservations
 - [ ] Payment provider adapters and webhooks
 - [ ] Reservation ticket and QR workflow

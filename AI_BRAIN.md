@@ -30,7 +30,7 @@ Build a production-grade court reservation platform using the supplied Rally Cou
 
 ## Current work
 
-Foundation, responsive shell, version endpoint, database model, and security baseline.
+Foundation, responsive shell, version endpoint, validated database model, and security baseline.
 
 ## Next work
 
@@ -45,3 +45,4 @@ Authentication with Brevo verification, full RBAC, court availability, reservati
 - `pnpm test`
 - `pnpm db:generate`
 - `pnpm db:migrate`
+

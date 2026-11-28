@@ -16,3 +16,9 @@
 - Corrected the theme effect so React does not treat an assigned theme string as an effect cleanup function.
 - Made Philippine peso labels encoding-safe across Windows and Git operations.
 
+### Added
+
+- Routed pages for Reservations, Customers, User Management, Sales, Inventory, Reports, and Settings.
+- Interactive admin role assignment and account activation/suspension controls.
+- Login page and Celestial Meadows-style inactivity warning at four minutes with automatic logout at five minutes.
+

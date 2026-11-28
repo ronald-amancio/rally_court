@@ -1,0 +1,11 @@
+# Changelog
+
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- Initial Rally Court monorepo foundation.
+- Responsive web dashboard shell and theme toggle.
+- Express health and version endpoints with security middleware.
+- PostgreSQL/Prisma domain schema and Redis-ready local infrastructure.
+- Architecture, security, version, and project-memory documentation.

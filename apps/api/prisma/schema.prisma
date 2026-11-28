@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus { PENDING_VERIFICATION ACTIVE SUSPENDED DELETED }
+enum CourtType { PICKLEBALL BADMINTON TENNIS BASKETBALL }
+enum CourtStatus { AVAILABLE MAINTENANCE INACTIVE }
+enum ReservationStatus { DRAFT AWAITING_PAYMENT PAYMENT_PROCESSING CONFIRMED CHECKED_IN COMPLETED CANCELLATION_REQUESTED CANCELLED REFUND_PENDING REFUNDED FAILED EXPIRED NO_SHOW }
+enum PaymentStatus { CREATED PENDING PROCESSING SUCCEEDED FAILED CANCELLED REFUND_PENDING PARTIALLY_REFUNDED REFUNDED REQUIRES_REVIEW }
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  passwordHash  String?
+  displayName   String
+  status        UserStatus   @default(PENDING_VERIFICATION)
+  emailVerified DateTime?
+  profile       CustomerProfile?
+  roles         UserRole[]
+  reservations  Reservation[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model CustomerProfile {
+  id                 String  @id @default(cuid())
+  userId             String  @unique
+  user               User    @relation(fields: [userId], references: [id])
+  phone              String?
+  preferredSports    String[]
+  skillLevel         String?
+  classification     String  @default("NEW")
+  marketingConsent   Boolean @default(false)
+  themePreferences   Json?
+  internalNotes      String?
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  users       UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@id([userId, roleId])
+}
+
+model Court {
+  id                  String      @id @default(cuid())
+  name                String
+  type                CourtType
+  description         String?
+  location            String?
+  capacity            Int?
+  baseRateMinor       Int
+  slotMinutes         Int         @default(60)
+  minimumMinutes      Int         @default(60)
+  maximumMinutes      Int         @default(240)
+  status              CourtStatus @default(AVAILABLE)
+  amenities           String[]
+  reservations        Reservation[]
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+}
+
+model Reservation {
+  id               String            @id @default(cuid())
+  reference        String            @unique
+  userId           String
+  courtId          String
+  startsAt         DateTime
+  endsAt           DateTime
+  status           ReservationStatus @default(DRAFT)
+  subtotalMinor    Int
+  discountMinor    Int               @default(0)
+  totalMinor       Int
+  currency         String            @default("PHP")
+  holdExpiresAt    DateTime?
+  user             User              @relation(fields: [userId], references: [id])
+  court            Court             @relation(fields: [courtId], references: [id])
+  payments         Payment[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  @@index([courtId, startsAt, endsAt])
+  @@index([userId, status])
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  reservationId      String
+  provider           String
+  providerReference  String?       @unique
+  idempotencyKey     String        @unique
+  amountMinor        Int
+  currency           String        @default("PHP")
+  status             PaymentStatus @default(CREATED)
+  metadata           Json?
+  reservation        Reservation   @relation(fields: [reservationId], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  topic       String
+  aggregateId String
+  payload     Json
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([processedAt, availableAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  @@index([entityType, entityId])
+}

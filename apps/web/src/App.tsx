@@ -1,41 +1,58 @@
-import { BarChart3, CalendarDays, LayoutDashboard, LogOut, Menu, Moon, Package, Settings, ShoppingCart, Sun, Users, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BarChart3, CalendarDays, LayoutDashboard, LogOut, Menu, Moon, Package, Settings, ShieldCheck, ShoppingCart, Sun, Users, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
-const navItems = [
-  ['Dashboard', LayoutDashboard], ['Reservations', CalendarDays], ['Customers', Users],
-  ['Sales', ShoppingCart], ['Inventory', Package], ['Reports', BarChart3], ['Settings', Settings]
+const SESSION_TIMEOUT_MS = 5 * 60 * 1000;
+const SESSION_WARNING_MS = 4 * 60 * 1000;
+type Role = 'Super Administrator' | 'Administrator' | 'Court Manager' | 'Cashier' | 'Inventory Staff' | 'Customer';
+type UserRow = { id: number; name: string; email: string; role: Role; status: 'Active' | 'Suspended' };
+
+const navigation = [
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard }, { label: 'Reservations', path: '/reservations', icon: CalendarDays },
+  { label: 'Customers', path: '/customers', icon: Users }, { label: 'User Management', path: '/users', icon: ShieldCheck },
+  { label: 'Sales', path: '/sales', icon: ShoppingCart }, { label: 'Inventory', path: '/inventory', icon: Package },
+  { label: 'Reports', path: '/reports', icon: BarChart3 }, { label: 'Settings', path: '/settings', icon: Settings }
 ] as const;
+const pageMeta: Record<string, { title: string; subtitle: string }> = {
+  '/dashboard': { title: 'Dashboard', subtitle: 'Welcome back, ronsynt!' }, '/reservations': { title: 'Reservations', subtitle: 'Manage court bookings and schedules' },
+  '/customers': { title: 'Customers', subtitle: 'Customer profiles, activity, and offers' }, '/users': { title: 'User Management', subtitle: 'Manage accounts, roles, and access' },
+  '/sales': { title: 'Sales', subtitle: 'Record product sales and transactions' }, '/inventory': { title: 'Inventory', subtitle: 'Manage products and stock levels' },
+  '/reports': { title: 'Reports & Analytics', subtitle: 'Business insights and performance metrics' }, '/settings': { title: 'Settings', subtitle: 'Configure courts and application appearance' }
+};
+const isAuthenticated = () => sessionStorage.getItem('rallycourt_authenticated') === 'true';
 
-const metrics = [
-  { label: "Today's bookings", value: '0', note: 'Active reservations today', color: 'teal' },
-  { label: 'Monthly revenue', value: '\u20B10', note: 'Total for November 2026', color: 'blue' },
-  { label: 'Available courts', value: '8', note: 'Across four sports', color: 'purple' },
-  { label: 'Total reservations', value: '0', note: 'This month', color: 'orange' }
-];
+export function App() { return <Routes><Route path="/login" element={<LoginPage />} /><Route path="/*" element={isAuthenticated() ? <AuthenticatedApp /> : <Navigate to="/login" replace />} /></Routes>; }
 
-export function App() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [light, setLight] = useState(false);
-  useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  }, [light]);
-
-  return <div className="app-shell">
-    <aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label="Primary navigation">
-      <div className="brand"><div className="brand-mark">RC</div><div><strong>Rally Court</strong><small>Reservation System</small></div><button className="icon mobile-only" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
-      <nav>{navItems.map(([label, Icon], index) => <button className={index === 0 ? 'nav-item active' : 'nav-item'} key={label}><Icon /><span>{label}</span></button>)}</nav>
-      <div className="account"><div className="avatar">R</div><div><strong>ronsynt</strong><small>ronsynt@gmail.com</small><small>Web v0.1.0  API v0.1.0</small></div></div>
-      <button className="logout"><LogOut /> Logout</button>
-    </aside>
-    {menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}
-    <main>
-      <header><button className="icon mobile-only" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div><h1>Dashboard</h1><p>Welcome back, ronsynt!</p></div><button className="theme-toggle" onClick={() => setLight(value => !value)}>{light ? <Moon /> : <Sun />}<span>{light ? 'Dark' : 'Light'} mode</span></button></header>
-      <section className="metrics" aria-label="Summary metrics">{metrics.map(item => <article className={`metric ${item.color}`} key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></article>)}</section>
-      <section className="dashboard-grid">
-        <article className="panel"><h2>Revenue trend <small>Last 7 days</small></h2><div className="chart"><span>&#8369;4k</span><i /><span>&#8369;3k</span><i /><span>&#8369;2k</span><i /><span>&#8369;1k</span><i /><div className="chart-line" /><div className="dates"><span>Nov 23</span><span>Nov 25</span><span>Nov 27</span><span>Nov 29</span></div></div></article>
-        <article className="panel"><h2><CalendarDays /> Upcoming reservations</h2><div className="empty"><CalendarDays /><strong>No upcoming reservations</strong><span>Your confirmed bookings will appear here.</span><button>Find a court</button></div></article>
-      </section>
-    </main>
-  </div>;
+function LoginPage() {
+  const navigate = useNavigate(); const [error, setError] = useState('');
+  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const form = new FormData(event.currentTarget); if (!form.get('email') || !form.get('password')) { setError('Enter your email and password.'); return; } sessionStorage.setItem('rallycourt_authenticated', 'true'); navigate('/dashboard', { replace: true }); };
+  return <main className="auth-page"><section className="auth-card"><div className="auth-logo">RC</div><h1>Welcome to Rally Court</h1><p>Sign in to continue</p><button className="google-button" type="button">Continue with Google</button><div className="divider"><span>OR</span></div><form onSubmit={submit}><label>Email<input name="email" type="email" placeholder="you@example.com" autoComplete="email" /></label><label>Password<input name="password" type="password" placeholder="********" autoComplete="current-password" /></label>{error && <div className="form-error" role="alert">{error}</div>}<button className="primary-button full" type="submit">Sign in</button></form><div className="auth-links"><button type="button">Forgot password?</button><button type="button">Create account</button></div><small>Development login accepts any non-empty email and password.</small></section></main>;
 }
+
+function AuthenticatedApp() {
+  const [menuOpen, setMenuOpen] = useState(false); const [light, setLight] = useState(false); const navigate = useNavigate(); const location = useLocation();
+  const meta = pageMeta[location.pathname] ?? pageMeta['/dashboard']!;
+  const logout = useCallback(() => { sessionStorage.removeItem('rallycourt_authenticated'); navigate('/login', { replace: true }); }, [navigate]);
+  useEffect(() => { document.documentElement.dataset.theme = light ? 'light' : 'dark'; }, [light]);
+  return <SessionTimeout onTimeout={logout}><div className="app-shell"><aside className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label="Primary navigation"><div className="brand"><div className="brand-mark">RC</div><div><strong>Rally Court</strong><small>Reservation System</small></div><button className="icon mobile-only" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div><nav>{navigation.map(({ label, path, icon: Icon }) => <NavLink to={path} onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'} key={path}><Icon /><span>{label}</span></NavLink>)}</nav><div className="account"><div className="avatar">R</div><div><strong>ronsynt</strong><small>ronsynt@gmail.com</small><small>Web v0.1.0 | API v0.1.0</small></div></div><button className="logout" onClick={logout}><LogOut /> Logout</button></aside>{menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Close navigation" />}<main><header><button className="icon mobile-only" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div><h1>{meta.title}</h1><p>{meta.subtitle}</p></div><button className="theme-toggle" onClick={() => setLight(value => !value)}>{light ? <Moon /> : <Sun />}<span>{light ? 'Dark' : 'Light'} mode</span></button></header><Routes><Route path="/dashboard" element={<DashboardPage />} /><Route path="/reservations" element={<ModulePage title="All Reservations" action="New Reservation" headers={['Customer','Court','Date & Time','Amount','Status','Payment','Actions']} />} /><Route path="/customers" element={<CustomersPage />} /><Route path="/users" element={<UserManagementPage />} /><Route path="/sales" element={<ModulePage title="Sales History" action="New Sale" headers={['Invoice','Customer','Date','Items','Amount','Payment','Status']} />} /><Route path="/inventory" element={<InventoryPage />} /><Route path="/reports" element={<ReportsPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<Navigate to="/dashboard" replace />} /></Routes></main></div></SessionTimeout>;
+}
+
+function SessionTimeout({ children, onTimeout }: { children: ReactNode; onTimeout: () => void }) {
+  const [warning, setWarning] = useState(false); const [seconds, setSeconds] = useState(60); const timers = useRef<number[]>([]);
+  const clearTimers = useCallback(() => { timers.current.forEach(id => { window.clearTimeout(id); window.clearInterval(id); }); timers.current = []; }, []);
+  const armTimers = useCallback(() => { clearTimers(); setWarning(false); setSeconds(60); timers.current.push(window.setTimeout(() => { setWarning(true); const deadline = Date.now() + 60_000; timers.current.push(window.setInterval(() => setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 250)); }, SESSION_WARNING_MS)); timers.current.push(window.setTimeout(onTimeout, SESSION_TIMEOUT_MS)); }, [clearTimers, onTimeout]);
+  useEffect(() => { const activity = () => { if (!warning) armTimers(); }; const events: Array<keyof WindowEventMap> = ['mousemove','keydown','scroll','click','touchstart']; events.forEach(event => window.addEventListener(event, activity, { passive: true })); armTimers(); return () => { clearTimers(); events.forEach(event => window.removeEventListener(event, activity)); }; }, [armTimers, clearTimers, warning]);
+  return <>{children}{warning && <div className="modal-backdrop"><section className="timeout-modal" role="alertdialog" aria-modal="true"><div className="warning-icon">!</div><h2>Are you still there?</h2><p>You have been inactive for 4 minutes. Your session will expire in <strong>{seconds} seconds</strong>.</p><div className="modal-actions"><button className="secondary-button" onClick={onTimeout}>Logout now</button><button className="primary-button" onClick={armTimers}>Continue session</button></div></section></div>}</>;
+}
+
+function DashboardPage() { const metrics = [{label:"Today's bookings",value:'0',note:'Active reservations today',color:'teal'},{label:'Monthly revenue',value:'\u20B10',note:'Total for November 2026',color:'blue'},{label:'Available courts',value:'8',note:'Across four sports',color:'purple'},{label:'Total reservations',value:'0',note:'This month',color:'orange'}]; return <><section className="metrics">{metrics.map(item => <article className={`metric ${item.color}`} key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></article>)}</section><section className="dashboard-grid"><article className="panel"><h2>Revenue trend <small>Last 7 days</small></h2><div className="chart"><span>&#8369;4k</span><i /><span>&#8369;3k</span><i /><span>&#8369;2k</span><i /><span>&#8369;1k</span><i /><div className="chart-line" /><div className="dates"><span>Nov 23</span><span>Nov 25</span><span>Nov 27</span><span>Nov 29</span></div></div></article><article className="panel"><h2><CalendarDays /> Upcoming reservations</h2><EmptyState title="No upcoming reservations" text="Your confirmed bookings will appear here." /></article></section></>; }
+function ModulePage({ title, action, headers }: { title: string; action: string; headers: string[] }) { return <PagePanel title={title} action={action}><DataTable headers={headers} /></PagePanel>; }
+function CustomersPage() { return <PagePanel title="Customer Profiles" action="Add Customer"><DataTable headers={['Customer','Classification','Reservations','Total Spent','Status','Actions']} rows={[["Maria Santos",'Regular','12','\u20B16,400','Verified','View'],['Juan Dela Cruz','New','1','\u20B1500','Active','View']]} /></PagePanel>; }
+function InventoryPage() { return <PagePanel title="All Products" action="New Product"><DataTable headers={['Product','Category','SKU','Price','Stock','Status','Actions']} rows={[["Pepsi bottle 8oz",'Beverages','PEP-008','\u20B120','10','Active','Edit']]} /></PagePanel>; }
+function ReportsPage() { return <><section className="metrics"><article className="metric teal"><span>Total revenue</span><strong>&#8369;0</strong><small>Selected period</small></article><article className="metric blue"><span>Total bookings</span><strong>0</strong><small>Selected period</small></article><article className="metric purple"><span>Products</span><strong>1</strong><small>Active inventory</small></article><article className="metric orange"><span>Total sales</span><strong>0</strong><small>Selected period</small></article></section><PagePanel title="Monthly Revenue"><EmptyState title="No report data yet" text="Revenue analytics will appear after completed transactions." /></PagePanel></>; }
+function SettingsPage() { const [tab,setTab]=useState<'appearance'|'courts'>('appearance'); return <><div className="tabs"><button className={tab==='appearance'?'active':''} onClick={()=>setTab('appearance')}>Appearance</button><button className={tab==='courts'?'active':''} onClick={()=>setTab('courts')}>Courts</button></div>{tab==='appearance'?<PagePanel title="Theme & Background"><div className="settings-grid"><label>Primary color<input type="color" defaultValue="#11c99a" /></label><label>Accent color<input type="color" defaultValue="#387ff2" /></label><label>Background color<input type="color" defaultValue="#050b20" /></label></div></PagePanel>:<ModulePage title="Court Management" action="Add Court" headers={['Name','Type','Hourly Rate','Status','Actions']} />}</>; }
+function UserManagementPage() { const [users,setUsers]=useState<UserRow[]>([{id:1,name:'Ronald Amancio',email:'ronsynt@gmail.com',role:'Super Administrator',status:'Active'},{id:2,name:'Maria Santos',email:'maria@example.com',role:'Customer',status:'Active'},{id:3,name:'Court Staff',email:'staff@rallycourt.local',role:'Court Manager',status:'Active'}]); const roles:Role[]=['Super Administrator','Administrator','Court Manager','Cashier','Inventory Staff','Customer']; return <PagePanel title="Users & Roles" action="Invite User"><div className="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.map(user=><tr key={user.id}><td>{user.name}</td><td>{user.email}</td><td><select value={user.role} onChange={event=>setUsers(items=>items.map(item=>item.id===user.id?{...item,role:event.target.value as Role}:item))}>{roles.map(role=><option key={role}>{role}</option>)}</select></td><td><span className={`status ${user.status.toLowerCase()}`}>{user.status}</span></td><td><button className="table-action" onClick={()=>setUsers(items=>items.map(item=>item.id===user.id?{...item,status:(item.status==='Active'?'Suspended':'Active') as UserRow['status']}:item))}>{user.status==='Active'?'Suspend':'Activate'}</button></td></tr>)}</tbody></table></div><p className="implementation-note">Controls are interactive in this UI milestone; API persistence and server-side permission enforcement are next.</p></PagePanel>; }
+function PagePanel({title,action,children}:{title:string;action?:string;children:ReactNode}) { return <section className="page-panel"><div className="panel-heading"><h2>{title}</h2>{action&&<button className="primary-button">+ {action}</button>}</div>{children}</section>; }
+function DataTable({headers,rows=[]}:{headers:string[];rows?:string[][]}) { return <div className="table-wrap"><table><thead><tr>{headers.map(header=><th key={header}>{header}</th>)}</tr></thead><tbody>{rows.length?rows.map((row,index)=><tr key={index}>{row.map((cell,i)=><td key={i}>{cell}</td>)}</tr>):<tr><td className="table-empty" colSpan={headers.length}>No records found</td></tr>}</tbody></table></div>; }
+function EmptyState({title,text}:{title:string;text:string}) { return <div className="empty"><CalendarDays /><strong>{title}</strong><span>{text}</span></div>; }
 

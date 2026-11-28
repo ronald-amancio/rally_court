@@ -8,7 +8,7 @@ const navItems = [
 
 const metrics = [
   { label: "Today's bookings", value: '0', note: 'Active reservations today', color: 'teal' },
-  { label: 'Monthly revenue', value: '?0', note: 'Total for November 2026', color: 'blue' },
+  { label: 'Monthly revenue', value: '\u20B10', note: 'Total for November 2026', color: 'blue' },
   { label: 'Available courts', value: '8', note: 'Across four sports', color: 'purple' },
   { label: 'Total reservations', value: '0', note: 'This month', color: 'orange' }
 ];
@@ -32,7 +32,7 @@ export function App() {
       <header><button className="icon mobile-only" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div><h1>Dashboard</h1><p>Welcome back, ronsynt!</p></div><button className="theme-toggle" onClick={() => setLight(value => !value)}>{light ? <Moon /> : <Sun />}<span>{light ? 'Dark' : 'Light'} mode</span></button></header>
       <section className="metrics" aria-label="Summary metrics">{metrics.map(item => <article className={`metric ${item.color}`} key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></article>)}</section>
       <section className="dashboard-grid">
-        <article className="panel"><h2>Revenue trend <small>Last 7 days</small></h2><div className="chart"><span>?4k</span><i /><span>?3k</span><i /><span>?2k</span><i /><span>?1k</span><i /><div className="chart-line" /><div className="dates"><span>Nov 23</span><span>Nov 25</span><span>Nov 27</span><span>Nov 29</span></div></div></article>
+        <article className="panel"><h2>Revenue trend <small>Last 7 days</small></h2><div className="chart"><span>&#8369;4k</span><i /><span>&#8369;3k</span><i /><span>&#8369;2k</span><i /><span>&#8369;1k</span><i /><div className="chart-line" /><div className="dates"><span>Nov 23</span><span>Nov 25</span><span>Nov 27</span><span>Nov 29</span></div></div></article>
         <article className="panel"><h2><CalendarDays /> Upcoming reservations</h2><div className="empty"><CalendarDays /><strong>No upcoming reservations</strong><span>Your confirmed bookings will appear here.</span><button>Find a court</button></div></article>
       </section>
     </main>

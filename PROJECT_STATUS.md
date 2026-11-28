@@ -6,6 +6,7 @@
 - [x] Responsive React shell based on supplied dashboard screenshots
 - [x] Express API with secure defaults, validation, error handling, and health/version routes
 - [x] Initial PostgreSQL/Prisma domain model
+- [x] Prisma schema enum validation corrected
 - [x] PostgreSQL and Redis Docker services
 - [x] Environment template and baseline documentation
 - [ ] Brevo email verification
@@ -19,3 +20,4 @@
 ## Known constraint
 
 The execution workspace cannot write directly to `E:\Projects\Other\RallyCourt`. GitHub is the authoritative copy; clone it into that path locally.
+

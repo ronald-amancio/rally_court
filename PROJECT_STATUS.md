@@ -7,6 +7,7 @@
 - [x] Express API with secure defaults, validation, error handling, and health/version routes
 - [x] Initial PostgreSQL/Prisma domain model
 - [x] Prisma schema enum validation corrected
+- [x] React 19 theme-effect rendering issue corrected
 - [x] PostgreSQL and Redis Docker services
 - [x] Environment template and baseline documentation
 - [ ] Brevo email verification

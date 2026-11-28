@@ -45,6 +45,7 @@ Routed admin shell, User Management and role controls, Celestial Meadows-style i
 - Until the authentication API is implemented, any non-empty email and password can enter the development UI.
 - Use `admin@rallycourt.local` / `RallyCourt!123` as the consistent temporary admin credential.
 - Vite permits Cloudflare Quick Tunnel subdomains only; host validation remains enabled for other domains.
+- Authentication pages use a compact mobile card capped at 340px, retain 44px touch targets, and tighten further on screens below 380px wide or 700px tall.
 
 ## Next work
 

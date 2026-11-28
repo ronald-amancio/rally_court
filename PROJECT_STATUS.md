@@ -13,6 +13,7 @@
 - [x] Functional routes for every admin sidebar module
 - [x] User Management with interactive role and status controls
 - [x] Four-minute inactivity warning and five-minute login redirect
+- [x] Compact mobile authentication layout for narrow and short phone screens
 - [ ] Brevo email verification
 - [ ] Persistent authentication and server-enforced RBAC
 - [ ] Transactional court availability and reservations

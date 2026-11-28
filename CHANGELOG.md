@@ -22,4 +22,5 @@
 - Interactive admin role assignment and account activation/suspension controls.
 - Login page and Celestial Meadows-style inactivity warning at four minutes with automatic logout at five minutes.
 - Denser desktop sizing so 100% browser zoom matches the approved 90% reference layout.
+- Allowed Cloudflare Quick Tunnel hostnames for mobile responsive-layout testing without disabling Vite host validation globally.
 

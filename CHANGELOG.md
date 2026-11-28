@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reduced the mobile authentication card, typography, controls, and vertical spacing, with an additional compact layout for narrow or short phone screens.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

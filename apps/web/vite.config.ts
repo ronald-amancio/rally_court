@@ -6,7 +6,8 @@ export default defineConfig({
   server: {
     // Quick Tunnels use a random subdomain. Limit the development exception to
     // Cloudflare's Quick Tunnel domain instead of disabling host validation.
-    allowedHosts: ['.trycloudflare.com']
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: { '/api': { target: 'http://127.0.0.1:4000', changeOrigin: true } }
   }
 });
 

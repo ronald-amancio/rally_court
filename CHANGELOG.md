@@ -9,3 +9,8 @@
 - Express health and version endpoints with security middleware.
 - PostgreSQL/Prisma domain schema and Redis-ready local infrastructure.
 - Architecture, security, version, and project-memory documentation.
+
+### Fixed
+
+- Corrected Prisma enum declarations so schema generation and migrations validate successfully.
+

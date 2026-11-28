@@ -18,3 +18,26 @@ main{padding:40px;min-width:0}header{display:flex;align-items:center;gap:16px;ma
 .modal-backdrop{position:fixed;inset:0;background:#020617c7;z-index:100;display:grid;place-items:center;padding:20px}.timeout-modal{width:min(460px,100%);background:#fff;color:#10182b;border-radius:16px;padding:34px;text-align:center;box-shadow:0 25px 80px #0008}.warning-icon{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:auto;background:#fff2cc;color:#9a6700;font-size:30px;font-weight:800}.modal-actions{display:flex;justify-content:center;gap:12px;margin-top:24px}
 @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.modal-actions{flex-direction:column-reverse}.modal-actions button{width:100%}.page-panel{padding:18px}.auth-card{padding:28px 20px}}
 
+/* Desktop density matches the reference layout at normal 100% browser zoom. */
+@media(min-width:1200px){
+  .app-shell{grid-template-columns:270px 1fr}
+  .sidebar{padding:25px 16px}
+  .brand{padding:0 23px 25px;margin:0 -16px 18px}
+  .brand-mark{width:45px;height:45px}
+  .brand strong{font-size:20px}
+  .nav-item,.logout{padding:13px 16px;font-size:15px}
+  .account{padding:11px 14px}
+  main{padding:36px}
+  header{margin-bottom:27px}
+  h1{font-size:34px}
+  header p{font-size:16px}
+  .metrics{gap:16px}
+  .metric{padding:23px;min-height:140px}
+  .metric strong{font-size:32px;margin:16px 0 7px}
+  .dashboard-grid{gap:23px;margin-top:25px}
+  .panel{padding:27px;min-height:378px}
+  .chart{height:270px;margin-top:25px}
+  .empty{height:288px}
+  .page-panel{padding:25px;margin-top:22px}
+}
+

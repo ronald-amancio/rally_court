@@ -14,4 +14,5 @@
 
 - Corrected Prisma enum declarations so schema generation and migrations validate successfully.
 - Corrected the theme effect so React does not treat an assigned theme string as an effect cleanup function.
+- Made Philippine peso labels encoding-safe across Windows and Git operations.
 

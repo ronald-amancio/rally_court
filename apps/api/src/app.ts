@@ -9,6 +9,7 @@ import { prisma } from './prisma.js';
 import { issueSession, readSession, revokeSession } from './auth.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { sendVerificationCode } from './email.js';
+import { createPayMongoCheckout, createPayPalCheckout, createStripeCheckout, verifyHostedPayment } from './payments.js';
 import { z } from 'zod';
 
 export const createApp = () => {
@@ -166,10 +167,11 @@ export const createApp = () => {
   });
 
   app.get('/api/v1/sales', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.sale.findMany({ include: { items: { include: { product: true } }, customer: true }, orderBy: { createdAt: 'desc' } }); return response.json({ data }); });
+  app.post('/api/v1/sales/:saleId/verify-payment', async (request,response)=>{const session=await requireUser(request,response);if(!session)return;const sale=await prisma.sale.findUnique({where:{id:request.params.saleId},include:{payments:true}});if(!sale)return response.status(404).json({error:{code:'SALE_NOT_FOUND',message:'Sale not found.'}});if(sale.status==='COMPLETED')return response.json({data:sale,payment:{status:'SUCCEEDED'}});const payment=sale.payments.at(-1);if(!payment?.providerReference)return response.status(409).json({error:{code:'PAYMENT_NOT_VERIFIABLE',message:'This payment requires manual confirmation.'}});const verification=await verifyHostedPayment(payment.provider,payment.providerReference);if(!verification.paid)return response.status(202).json({data:sale,payment:{status:'PENDING',providerStatus:verification.providerStatus}});const updated=await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{status:'SUCCEEDED',metadata:{providerStatus:verification.providerStatus}}});const completed=await tx.sale.update({where:{id:sale.id},data:{status:'COMPLETED'}});await tx.auditLog.create({data:{actorId:session.user.id,action:'PAYMENT_VERIFIED',entityType:'Sale',entityId:sale.id,metadata:{provider:payment.provider}}});return completed;});return response.json({data:updated,payment:{status:'SUCCEEDED'}});});
   const saleSchema = z.object({
     customerEmail: z.union([z.string().email(), z.literal('')]).default(''),
     items: z.array(z.object({ productId: z.string().min(1), quantity: z.coerce.number().int().positive().max(999) })).min(1).max(50),
-    paymentMethod: z.enum(['Cash', 'GCash', 'Stripe', 'Card', 'Bank Transfer'])
+    paymentMethod: z.enum(['Cash', 'GCash', 'Stripe', 'Card', 'PayPal', 'Bank Transfer'])
   });
   app.post('/api/v1/sales', async (request, response) => {
     const session = await requireUser(request, response); if (!session) return; const parsed = saleSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_SALE', message: 'Add at least one valid product and payment method.' } });
@@ -188,11 +190,30 @@ export const createApp = () => {
         }
         const lines = requestedItems.map(item => { const product = productById.get(item.productId)!; return { productId: product.id, quantity: item.quantity, unitPriceMinor: product.priceMinor, lineTotalMinor: product.priceMinor * item.quantity }; });
         const totalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
-        const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, items: { create: lines } } });
-        await tx.auditLog.create({ data: { actorId: session.user.id, action: 'SALE_COMPLETED', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length } } });
+        const isCash = parsed.data.paymentMethod === 'Cash';
+        const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, status: isCash ? 'COMPLETED' : 'PENDING_PAYMENT', items: { create: lines } } });
+        await tx.auditLog.create({ data: { actorId: session.user.id, action: isCash ? 'SALE_COMPLETED' : 'SALE_AWAITING_PAYMENT', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length, paymentMethod: parsed.data.paymentMethod } } });
         return created;
       }, { isolationLevel: 'Serializable' });
-      return response.status(201).json({ data: sale });
+      if (parsed.data.paymentMethod === 'Cash') return response.status(201).json({ data: sale });
+      if (parsed.data.paymentMethod === 'Bank Transfer') {
+        await prisma.payment.create({ data: { saleId: sale.id, provider: 'BANK_TRANSFER', idempotencyKey: `sale:${sale.id}:bank`, amountMinor: sale.totalMinor, status: 'PENDING', metadata: { invoiceNumber: sale.invoiceNumber } } });
+        return response.status(201).json({ data: sale, payment: { status: 'PENDING', reference: sale.invoiceNumber, instructions: config.BANK_TRANSFER_INSTRUCTIONS } });
+      }
+      try {
+        const checkoutInput = { saleId: sale.id, invoiceNumber: sale.invoiceNumber, amountMinor: sale.totalMinor, customerEmail: customer?.email, description: `Rally Court sale ${sale.invoiceNumber}` };
+        const checkout = parsed.data.paymentMethod === 'GCash' ? await createPayMongoCheckout(checkoutInput) : parsed.data.paymentMethod === 'PayPal' ? await createPayPalCheckout(checkoutInput) : await createStripeCheckout(checkoutInput);
+        await prisma.payment.create({ data: { saleId: sale.id, provider: checkout.provider, providerReference: checkout.providerReference, idempotencyKey: `sale:${sale.id}:${checkout.provider}`, amountMinor: sale.totalMinor, status: 'PENDING', metadata: { invoiceNumber: sale.invoiceNumber } } });
+        return response.status(201).json({ data: sale, payment: { status: 'PENDING', checkoutUrl: checkout.checkoutUrl, provider: checkout.provider } });
+      } catch (providerError) {
+        await prisma.$transaction(async tx => {
+          const lines = await tx.saleItem.findMany({ where: { saleId: sale.id } });
+          for (const line of lines) await tx.product.update({ where: { id: line.productId }, data: { stockQuantity: { increment: line.quantity } } });
+          await tx.sale.update({ where: { id: sale.id }, data: { status: 'PAYMENT_FAILED' } });
+          await tx.auditLog.create({ data: { actorId: session.user.id, action: 'PAYMENT_INITIALIZATION_FAILED', entityType: 'Sale', entityId: sale.id } });
+        });
+        return response.status(503).json({ error: { code: 'PAYMENT_PROVIDER_UNAVAILABLE', message: providerError instanceof Error ? providerError.message : 'Unable to initialize payment.' } });
+      }
     } catch (error) {
       const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for one or more products.' : 'One or more selected products were not found.';
       return response.status(409).json({ error: { code: 'SALE_REJECTED', message } });

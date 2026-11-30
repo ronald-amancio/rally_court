@@ -19,7 +19,8 @@
 - [x] Database-backed customer, invitation, court, product, reservation, and sale creation
 - [x] Transactional reservation overlap validation and inventory-safe sales
 - [ ] Granular server-enforced RBAC
-- [ ] Payment provider adapters and webhooks
+- [x] Hosted checkout initialization for PayMongo GCash, Stripe/Card, and PayPal, with server-side return verification
+- [ ] Signed provider webhooks and automated failed-payment stock release
 - [ ] Reservation ticket and QR workflow
 - [ ] Customer profiling and dashboards
 - [ ] Expanded reports and background worker
@@ -28,6 +29,7 @@
 - [x] Multi-item point-of-sale checkout with transactional inventory deductions
 - [x] User self-profile editing with photo, phone, address, biography, and birth date
 - [x] Rally Court visual assets applied to authentication, reservations, sales, and courts
+- [x] Five-megabyte profile-photo intake with browser-side validation, resizing, and WebP compression
 
 ## Known constraint
 

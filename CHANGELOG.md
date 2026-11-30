@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01
+
+- Corrected Rally Court icon rendering on authentication and sidebar branding.
+- Increased profile-photo intake to 5 MB with client-side type validation, resizing, and WebP compression.
+- Added hosted payment initialization for PayMongo GCash, Stripe/Card, and PayPal.
+- Added pending bank-transfer instructions and server-side payment return verification.
+- Prevented electronic sales from being marked completed before provider confirmation.
+
 ## 2026-11-30
 
 - Added pointer cursors for buttons, clickable account/customer/user profiles, and QR identity cards.

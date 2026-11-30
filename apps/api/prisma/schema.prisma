@@ -62,7 +62,9 @@ enum ProductStatus {
 }
 
 enum SaleStatus {
+  PENDING_PAYMENT
   COMPLETED
+  PAYMENT_FAILED
   VOIDED
 }
 
@@ -197,9 +199,10 @@ model Sale {
   customerName  String?
   paymentMethod String
   totalMinor    Int
-  status        SaleStatus @default(COMPLETED)
+  status        SaleStatus @default(PENDING_PAYMENT)
   customer      User?      @relation(fields: [customerId], references: [id])
   items         SaleItem[]
+  payments      Payment[]
   createdAt     DateTime   @default(now())
   @@index([createdAt, status])
 }
@@ -241,7 +244,8 @@ model Reservation {
 
 model Payment {
   id                 String        @id @default(cuid())
-  reservationId      String
+  reservationId      String?
+  saleId             String?
   provider           String
   providerReference  String?       @unique
   idempotencyKey     String        @unique
@@ -249,9 +253,11 @@ model Payment {
   currency           String        @default("PHP")
   status             PaymentStatus @default(CREATED)
   metadata           Json?
-  reservation        Reservation   @relation(fields: [reservationId], references: [id])
+  reservation        Reservation?  @relation(fields: [reservationId], references: [id])
+  sale               Sale?         @relation(fields: [saleId], references: [id])
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
+  @@index([saleId, status])
 }
 
 model OutboxEvent {

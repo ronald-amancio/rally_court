@@ -9,7 +9,13 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32),
   BREVO_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().email().optional().default('no-reply@rallycourt.local'),
-  EMAIL_FROM_NAME: z.string().optional().default('Rally Court')
+  EMAIL_FROM_NAME: z.string().optional().default('Rally Court'),
+  STRIPE_SECRET_KEY: z.string().optional().default(''),
+  PAYMONGO_SECRET_KEY: z.string().optional().default(''),
+  PAYPAL_CLIENT_ID: z.string().optional().default(''),
+  PAYPAL_CLIENT_SECRET: z.string().optional().default(''),
+  PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  BANK_TRANSFER_INSTRUCTIONS: z.string().optional().default('Configure BANK_TRANSFER_INSTRUCTIONS with your bank name, account name, and account number.')
 });
 
 /** Validates configuration at startup so unsafe partial deployments fail fast. */

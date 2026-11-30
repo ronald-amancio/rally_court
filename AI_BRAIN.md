@@ -38,6 +38,7 @@ Authenticated, PostgreSQL-backed create and list workflows for customers, users/
 - Reservation creation uses a serializable transaction and rejects schedule overlaps for the same court.
 - Sale totals are calculated by the API from stored product prices.
 - A sale and its inventory deduction happen in one serializable PostgreSQL transaction; insufficient stock rejects the sale.
+- Sales support multiple product lines; the API merges duplicate products, recalculates every line from authoritative product prices, and atomically deducts all inventory or rolls the entire sale back.
 - Financial, inventory, reservation, and administrative creates write audit records.
 
 ## Session timeout contract
@@ -59,6 +60,13 @@ Authenticated, PostgreSQL-backed create and list workflows for customers, users/
 
 Brevo invitation/verification delivery, granular server-enforced RBAC, edit/delete workflows, payment adapters, reservation tickets, and expanded reports.
 
+## Admin experience
+
+- All interactive buttons use a pointer cursor and accessible labels or hover titles.
+- Customer and user identities open a responsive profile card with contact, activity, role, status, and QR identity data.
+- The responsive header includes an unread notification badge and an icon-only theme switch.
+- The sales screen is a multi-line POS grid. Cash, GCash, Stripe, card, and bank transfer are selectable methods; provider capture and verified webhooks remain future payment-adapter work.
+
 ## Commands
 
 - `pnpm install`
@@ -68,4 +76,3 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - `pnpm test`
 - `pnpm db:generate`
 - `pnpm db:migrate`
-

@@ -16,4 +16,3 @@ export async function verifyPassword(password: string, encoded: string) {
   const actual = await scrypt(password, Buffer.from(saltText, 'base64url'), expected.length) as Buffer;
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
-

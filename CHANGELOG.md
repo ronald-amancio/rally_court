@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30
+
+- Added pointer cursors for buttons, clickable account/customer/user profiles, and QR identity cards.
+- Added a responsive notification menu with unread counts and an icon-only theme toggle.
+- Replaced the single-SKU sale dialog with a responsive multi-item POS checkout.
+- Updated sale creation to calculate totals server-side and deduct every product line inside one serializable PostgreSQL transaction.
+
 ## Unreleased
 
 - Reduced the mobile authentication card, typography, controls, and vertical spacing, with an additional compact layout for narrow or short phone screens.
@@ -32,4 +39,3 @@
 - Login page and Celestial Meadows-style inactivity warning at four minutes with automatic logout at five minutes.
 - Denser desktop sizing so 100% browser zoom matches the approved 90% reference layout.
 - Allowed Cloudflare Quick Tunnel hostnames for mobile responsive-layout testing without disabling Vite host validation globally.
-

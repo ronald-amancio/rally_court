@@ -23,8 +23,10 @@
 - [ ] Reservation ticket and QR workflow
 - [ ] Customer profiling and dashboards
 - [ ] Expanded reports and background worker
+- [x] Clickable user and customer profiles with responsive identity QR presentation
+- [x] Responsive notification center with unread badge and icon-only theme control
+- [x] Multi-item point-of-sale checkout with transactional inventory deductions
 
 ## Known constraint
 
 The execution workspace cannot write directly to `E:\Projects\Other\RallyCourt`. GitHub is the authoritative copy; clone it into that path locally.
-

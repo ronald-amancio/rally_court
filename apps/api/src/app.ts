@@ -102,8 +102,8 @@ export const createApp = () => {
 
   app.get('/api/v1/users', async (request, response) => {
     if (!await requireUser(request, response)) return;
-    const users = await prisma.user.findMany({ include: { roles: { include: { role: true } } }, orderBy: { createdAt: 'desc' } });
-    return response.json({ data: users.map(user => ({ id: user.id, name: user.displayName, email: user.email, role: user.roles[0]?.role.name ?? 'Customer', status: user.status })) });
+    const users = await prisma.user.findMany({ include: { profile: true, roles: { include: { role: true } }, reservations: true, sales: true }, orderBy: { createdAt: 'desc' } });
+    return response.json({ data: users.map(user => ({ id: user.id, name: user.displayName, email: user.email, phone: user.profile?.phone ?? '', classification: user.profile?.classification ?? 'STAFF', role: user.roles[0]?.role.name ?? 'Customer', status: user.status, reservations: user.reservations.length, totalSpentMinor: user.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), joinedAt: user.createdAt })) });
   });
   const inviteSchema = z.object({ name: z.string().trim().min(2), email: z.string().email().transform(value => value.toLowerCase()), role: z.string().trim().min(2) });
   app.post('/api/v1/users/invitations', async (request, response) => {
@@ -143,11 +143,37 @@ export const createApp = () => {
   });
 
   app.get('/api/v1/sales', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.sale.findMany({ include: { items: { include: { product: true } }, customer: true }, orderBy: { createdAt: 'desc' } }); return response.json({ data }); });
-  const saleSchema = z.object({ customerEmail: z.union([z.string().email(), z.literal('')]).default(''), productSku: z.string().trim().min(2).transform(value => value.toUpperCase()), quantity: z.coerce.number().int().positive(), paymentMethod: z.string().trim().min(2) });
+  const saleSchema = z.object({
+    customerEmail: z.union([z.string().email(), z.literal('')]).default(''),
+    items: z.array(z.object({ productId: z.string().min(1), quantity: z.coerce.number().int().positive().max(999) })).min(1).max(50),
+    paymentMethod: z.enum(['Cash', 'GCash', 'Stripe', 'Card', 'Bank Transfer'])
+  });
   app.post('/api/v1/sales', async (request, response) => {
-    const session = await requireUser(request, response); if (!session) return; const parsed = saleSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_SALE', message: 'Enter a product SKU, quantity, and payment method.' } });
+    const session = await requireUser(request, response); if (!session) return; const parsed = saleSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_SALE', message: 'Add at least one valid product and payment method.' } });
     const customer = parsed.data.customerEmail ? await prisma.user.findUnique({ where: { email: parsed.data.customerEmail.toLowerCase() } }) : null;
-    try { const sale = await prisma.$transaction(async tx => { const product = await tx.product.findUnique({ where: { sku: parsed.data.productSku } }); if (!product || product.status !== 'ACTIVE') throw new Error('PRODUCT_NOT_FOUND'); const updated = await tx.product.updateMany({ where: { id: product.id, stockQuantity: { gte: parsed.data.quantity } }, data: { stockQuantity: { decrement: parsed.data.quantity } } }); if (!updated.count) throw new Error('INSUFFICIENT_STOCK'); const totalMinor = product.priceMinor * parsed.data.quantity; const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, items: { create: { productId: product.id, quantity: parsed.data.quantity, unitPriceMinor: product.priceMinor, lineTotalMinor: totalMinor } } } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'SALE_COMPLETED', entityType: 'Sale', entityId: created.id, metadata: { totalMinor } } }); return created; }, { isolationLevel: 'Serializable' }); return response.status(201).json({ data: sale }); } catch (error) { const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for this sale.' : 'The product SKU was not found.'; return response.status(409).json({ error: { code: 'SALE_REJECTED', message } }); }
+    try {
+      const sale = await prisma.$transaction(async tx => {
+        const quantities = new Map<string, number>();
+        for (const item of parsed.data.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+        const requestedItems = [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
+        const products = await tx.product.findMany({ where: { id: { in: requestedItems.map(item => item.productId) }, status: 'ACTIVE' } });
+        if (products.length !== requestedItems.length) throw new Error('PRODUCT_NOT_FOUND');
+        const productById = new Map(products.map(product => [product.id, product]));
+        for (const item of requestedItems) {
+          const updated = await tx.product.updateMany({ where: { id: item.productId, stockQuantity: { gte: item.quantity } }, data: { stockQuantity: { decrement: item.quantity } } });
+          if (!updated.count) throw new Error('INSUFFICIENT_STOCK');
+        }
+        const lines = requestedItems.map(item => { const product = productById.get(item.productId)!; return { productId: product.id, quantity: item.quantity, unitPriceMinor: product.priceMinor, lineTotalMinor: product.priceMinor * item.quantity }; });
+        const totalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
+        const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, items: { create: lines } } });
+        await tx.auditLog.create({ data: { actorId: session.user.id, action: 'SALE_COMPLETED', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length } } });
+        return created;
+      }, { isolationLevel: 'Serializable' });
+      return response.status(201).json({ data: sale });
+    } catch (error) {
+      const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for one or more products.' : 'One or more selected products were not found.';
+      return response.status(409).json({ error: { code: 'SALE_REJECTED', message } });
+    }
   });
 
   app.use((_request, response) => response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Resource not found.' } }));
@@ -158,4 +184,3 @@ export const createApp = () => {
   app.use(onError);
   return app;
 };
-

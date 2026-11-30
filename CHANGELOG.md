@@ -7,6 +7,7 @@
 - Added transactional reservation overlap checks, server-calculated booking prices, and inventory-safe sales with server-calculated totals.
 - Added persistent listing and responsive create dialogs for reservations, customers, users, sales, products, and courts.
 - Corrected the `pino-http` NodeNext import so strict API type-checking recognizes the middleware as callable.
+- Corrected the User Management collection mapping JSX syntax that blocked the web TypeScript build.
 
 ## [0.1.0] - 2026-11-29
 

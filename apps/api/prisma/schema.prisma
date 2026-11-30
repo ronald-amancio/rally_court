@@ -56,6 +56,16 @@ enum PaymentStatus {
   REQUIRES_REVIEW
 }
 
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SaleStatus {
+  COMPLETED
+  VOIDED
+}
+
 model User {
   id            String       @id @default(cuid())
   email         String       @unique
@@ -66,6 +76,7 @@ model User {
   profile       CustomerProfile?
   roles         UserRole[]
   reservations  Reservation[]
+  sales         Sale[]
   sessions      Session[]
   passwordResetTokens PasswordResetToken[]
   createdAt     DateTime     @default(now())
@@ -142,6 +153,51 @@ model Court {
   reservations        Reservation[]
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  name           String
+  category       String
+  sku            String        @unique
+  priceMinor     Int
+  costPriceMinor Int           @default(0)
+  stockQuantity  Int           @default(0)
+  reorderLevel   Int           @default(10)
+  status         ProductStatus @default(ACTIVE)
+  description    String?
+  imageUrl       String?
+  saleItems      SaleItem[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  @@index([status, category])
+}
+
+model Sale {
+  id            String     @id @default(cuid())
+  invoiceNumber String     @unique
+  customerId    String?
+  customerName  String?
+  paymentMethod String
+  totalMinor    Int
+  status        SaleStatus @default(COMPLETED)
+  customer      User?      @relation(fields: [customerId], references: [id])
+  items         SaleItem[]
+  createdAt     DateTime   @default(now())
+  @@index([createdAt, status])
+}
+
+model SaleItem {
+  id             String  @id @default(cuid())
+  saleId         String
+  productId      String
+  quantity       Int
+  unitPriceMinor Int
+  lineTotalMinor Int
+  sale           Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product        Product @relation(fields: [productId], references: [id])
+  @@index([saleId])
+  @@index([productId])
 }
 
 model Reservation {

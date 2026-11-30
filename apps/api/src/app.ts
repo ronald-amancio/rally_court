@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type ErrorRequestHandler } from 'express';
+import express, { type ErrorRequestHandler, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
@@ -74,6 +74,81 @@ export const createApp = () => {
     return response.json({ user: { id: session.user.id, email: session.user.email, displayName: session.user.displayName, roles: session.user.roles.map(item => item.role.name) }, rememberMe: session.rememberMe });
   });
   app.post('/api/v1/auth/logout', async (request, response) => { await revokeSession(request, response); return response.status(204).send(); });
+
+  const requireUser = async (request: Request, response: Response) => {
+    const session = await readSession(request);
+    if (!session) response.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in required.' } });
+    return session;
+  };
+  const money = z.coerce.number().finite().nonnegative().transform(value => Math.round(value * 100));
+
+  app.get('/api/v1/customers', async (request, response) => {
+    if (!await requireUser(request, response)) return;
+    const customers = await prisma.user.findMany({ where: { profile: { isNot: null } }, include: { profile: true, reservations: true, sales: true }, orderBy: { createdAt: 'desc' } });
+    return response.json({ data: customers.map(customer => ({ id: customer.id, name: customer.displayName, email: customer.email, phone: customer.profile?.phone ?? '', classification: customer.profile?.classification ?? 'NEW', reservations: customer.reservations.length, totalSpentMinor: customer.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), status: customer.status })) });
+  });
+  const customerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), phone: z.string().trim().max(30).optional().default('') });
+  app.post('/api/v1/customers', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return;
+    const parsed = customerSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_CUSTOMER', message: 'Enter a valid name and email.' } });
+    if (await prisma.user.findUnique({ where: { email: parsed.data.email } })) return response.status(409).json({ error: { code: 'EMAIL_IN_USE', message: 'That email is already registered.' } });
+    const role = await prisma.role.upsert({ where: { name: 'Customer' }, update: {}, create: { name: 'Customer' } });
+    const customer = await prisma.$transaction(async tx => {
+      const created = await tx.user.create({ data: { displayName: parsed.data.name, email: parsed.data.email, status: 'ACTIVE', emailVerified: new Date(), profile: { create: { phone: parsed.data.phone, preferredSports: [] } }, roles: { create: { roleId: role.id } } } });
+      await tx.auditLog.create({ data: { actorId: session.user.id, action: 'CUSTOMER_CREATED', entityType: 'User', entityId: created.id } }); return created;
+    });
+    return response.status(201).json({ data: customer });
+  });
+
+  app.get('/api/v1/users', async (request, response) => {
+    if (!await requireUser(request, response)) return;
+    const users = await prisma.user.findMany({ include: { roles: { include: { role: true } } }, orderBy: { createdAt: 'desc' } });
+    return response.json({ data: users.map(user => ({ id: user.id, name: user.displayName, email: user.email, role: user.roles[0]?.role.name ?? 'Customer', status: user.status })) });
+  });
+  const inviteSchema = z.object({ name: z.string().trim().min(2), email: z.string().email().transform(value => value.toLowerCase()), role: z.string().trim().min(2) });
+  app.post('/api/v1/users/invitations', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return;
+    const parsed = inviteSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_INVITATION', message: 'Enter a valid name, email, and role.' } });
+    if (await prisma.user.findUnique({ where: { email: parsed.data.email } })) return response.status(409).json({ error: { code: 'EMAIL_IN_USE', message: 'That email is already registered.' } });
+    const role = await prisma.role.upsert({ where: { name: parsed.data.role }, update: {}, create: { name: parsed.data.role } });
+    const user = await prisma.$transaction(async tx => { const created = await tx.user.create({ data: { displayName: parsed.data.name, email: parsed.data.email, status: 'PENDING_VERIFICATION', roles: { create: { roleId: role.id } } } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'USER_INVITED', entityType: 'User', entityId: created.id, metadata: { role: role.name } } }); return created; });
+    return response.status(201).json({ data: user, message: 'Invitation created. Email delivery will be enabled with Brevo configuration.' });
+  });
+
+  app.get('/api/v1/courts', async (request, response) => { if (!await requireUser(request, response)) return; return response.json({ data: await prisma.court.findMany({ orderBy: { name: 'asc' } }) }); });
+  const courtSchema = z.object({ name: z.string().trim().min(2), type: z.enum(['PICKLEBALL','BADMINTON','TENNIS','BASKETBALL']), hourlyRate: money, status: z.enum(['AVAILABLE','MAINTENANCE','INACTIVE']).default('AVAILABLE') });
+  app.post('/api/v1/courts', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return;
+    const parsed = courtSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_COURT', message: 'Enter a valid court name, type, and hourly rate.' } });
+    const court = await prisma.$transaction(async tx => { const created = await tx.court.create({ data: { name: parsed.data.name, type: parsed.data.type, baseRateMinor: parsed.data.hourlyRate, status: parsed.data.status, amenities: [] } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'COURT_CREATED', entityType: 'Court', entityId: created.id } }); return created; });
+    return response.status(201).json({ data: court });
+  });
+
+  app.get('/api/v1/products', async (request, response) => { if (!await requireUser(request, response)) return; return response.json({ data: await prisma.product.findMany({ orderBy: { createdAt: 'desc' } }) }); });
+  const productSchema = z.object({ name: z.string().trim().min(2), category: z.string().trim().min(2), sku: z.string().trim().min(2).transform(value => value.toUpperCase()), price: money, stock: z.coerce.number().int().nonnegative().default(0) });
+  app.post('/api/v1/products', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return;
+    const parsed = productSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_PRODUCT', message: 'Enter valid product details.' } });
+    try { const product = await prisma.$transaction(async tx => { const created = await tx.product.create({ data: { name: parsed.data.name, category: parsed.data.category, sku: parsed.data.sku, priceMinor: parsed.data.price, stockQuantity: parsed.data.stock } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'PRODUCT_CREATED', entityType: 'Product', entityId: created.id } }); return created; }); return response.status(201).json({ data: product }); } catch { return response.status(409).json({ error: { code: 'SKU_IN_USE', message: 'That SKU already exists.' } }); }
+  });
+
+  app.get('/api/v1/reservations', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.reservation.findMany({ include: { user: true, court: true }, orderBy: { startsAt: 'desc' } }); return response.json({ data }); });
+  const reservationSchema = z.object({ customerEmail: z.string().email().transform(value => value.toLowerCase()), courtName: z.string().trim().min(2), startsAt: z.coerce.date(), endsAt: z.coerce.date() }).refine(value => value.endsAt > value.startsAt, { message: 'End time must be after start time.' });
+  app.post('/api/v1/reservations', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return;
+    const parsed = reservationSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_RESERVATION', message: 'Enter a valid customer, court, start, and end time.' } });
+    const customer = await prisma.user.findUnique({ where: { email: parsed.data.customerEmail } }); const court = await prisma.court.findFirst({ where: { name: { equals: parsed.data.courtName, mode: 'insensitive' }, status: 'AVAILABLE' } });
+    if (!customer || !court) return response.status(404).json({ error: { code: 'CUSTOMER_OR_COURT_NOT_FOUND', message: 'Customer email or available court was not found.' } });
+    try { const reservation = await prisma.$transaction(async tx => { const conflict = await tx.reservation.findFirst({ where: { courtId: court.id, status: { notIn: ['CANCELLED','REFUNDED','FAILED','EXPIRED'] }, startsAt: { lt: parsed.data.endsAt }, endsAt: { gt: parsed.data.startsAt } } }); if (conflict) throw new Error('OVERLAP'); const minutes = Math.ceil((parsed.data.endsAt.getTime() - parsed.data.startsAt.getTime()) / 60000); const totalMinor = Math.ceil(minutes * court.baseRateMinor / 60); const created = await tx.reservation.create({ data: { reference: `RC-${Date.now()}-${randomBytes(2).toString('hex').toUpperCase()}`, userId: customer.id, courtId: court.id, startsAt: parsed.data.startsAt, endsAt: parsed.data.endsAt, status: 'CONFIRMED', subtotalMinor: totalMinor, totalMinor } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'RESERVATION_CREATED', entityType: 'Reservation', entityId: created.id } }); return created; }, { isolationLevel: 'Serializable' }); return response.status(201).json({ data: reservation }); } catch (error) { return response.status(409).json({ error: { code: 'COURT_UNAVAILABLE', message: error instanceof Error && error.message === 'OVERLAP' ? 'That court is already reserved during this time.' : 'The reservation could not be saved. Please retry.' } }); }
+  });
+
+  app.get('/api/v1/sales', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.sale.findMany({ include: { items: { include: { product: true } }, customer: true }, orderBy: { createdAt: 'desc' } }); return response.json({ data }); });
+  const saleSchema = z.object({ customerEmail: z.union([z.string().email(), z.literal('')]).default(''), productSku: z.string().trim().min(2).transform(value => value.toUpperCase()), quantity: z.coerce.number().int().positive(), paymentMethod: z.string().trim().min(2) });
+  app.post('/api/v1/sales', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return; const parsed = saleSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_SALE', message: 'Enter a product SKU, quantity, and payment method.' } });
+    const customer = parsed.data.customerEmail ? await prisma.user.findUnique({ where: { email: parsed.data.customerEmail.toLowerCase() } }) : null;
+    try { const sale = await prisma.$transaction(async tx => { const product = await tx.product.findUnique({ where: { sku: parsed.data.productSku } }); if (!product || product.status !== 'ACTIVE') throw new Error('PRODUCT_NOT_FOUND'); const updated = await tx.product.updateMany({ where: { id: product.id, stockQuantity: { gte: parsed.data.quantity } }, data: { stockQuantity: { decrement: parsed.data.quantity } } }); if (!updated.count) throw new Error('INSUFFICIENT_STOCK'); const totalMinor = product.priceMinor * parsed.data.quantity; const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, items: { create: { productId: product.id, quantity: parsed.data.quantity, unitPriceMinor: product.priceMinor, lineTotalMinor: totalMinor } } } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'SALE_COMPLETED', entityType: 'Sale', entityId: created.id, metadata: { totalMinor } } }); return created; }, { isolationLevel: 'Serializable' }); return response.status(201).json({ data: sale }); } catch (error) { const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for this sale.' : 'The product SKU was not found.'; return response.status(409).json({ error: { code: 'SALE_REJECTED', message } }); }
+  });
 
   app.use((_request, response) => response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Resource not found.' } }));
   const onError: ErrorRequestHandler = (error, request, response, _next) => {

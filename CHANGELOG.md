@@ -6,6 +6,7 @@
 - Added authenticated PostgreSQL-backed workflows for New Reservation, Add Customer, Invite User, New Sale, New Product, and Add Court.
 - Added transactional reservation overlap checks, server-calculated booking prices, and inventory-safe sales with server-calculated totals.
 - Added persistent listing and responsive create dialogs for reservations, customers, users, sales, products, and courts.
+- Corrected the `pino-http` NodeNext import so strict API type-checking recognizes the middleware as callable.
 
 ## [0.1.0] - 2026-11-29
 

@@ -66,6 +66,10 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - Customer and user identities open a responsive profile card with contact, activity, role, status, and QR identity data.
 - The responsive header includes an unread notification badge and an icon-only theme switch.
 - The sales screen is a multi-line POS grid. Cash, GCash, Stripe, card, and bank transfer are selectable methods; provider capture and verified webhooks remain future payment-adapter work.
+- New sales begin with an empty product selector; inventory products are never silently preselected.
+- Authentication uses the Rally Court app icon. Reservation, sales-cart, and court-management imagery use the approved branded assets.
+- Registration requires password confirmation and six-digit email verification. Verification codes are hashed, expire after 15 minutes, and lock after five failed attempts.
+- Authenticated users can edit their own profile details and upload a compact profile photo.
 
 ## Commands
 

@@ -7,6 +7,14 @@
 - Replaced the single-SKU sale dialog with a responsive multi-item POS checkout.
 - Updated sale creation to calculate totals server-side and deduct every product line inside one serializable PostgreSQL transaction.
 
+## 2026-12-01
+
+- Removed automatic first-product selection from new sales.
+- Added password confirmation and email-code verification to registration.
+- Added secure Brevo API delivery with a development-only local-code fallback when mail is not configured.
+- Added editable self-profiles with profile photo and personal information.
+- Applied approved Rally Court imagery to authentication, reservations, sales checkout, and court management.
+
 ## Unreleased
 
 - Reduced the mobile authentication card, typography, controls, and vertical spacing, with an additional compact layout for narrow or short phone screens.

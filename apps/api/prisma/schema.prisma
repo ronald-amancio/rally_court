@@ -79,8 +79,21 @@ model User {
   sales         Sale[]
   sessions      Session[]
   passwordResetTokens PasswordResetToken[]
+  emailVerificationCodes EmailVerificationCode[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+}
+
+model EmailVerificationCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  @@index([userId, expiresAt])
 }
 
 model Session {
@@ -120,6 +133,10 @@ model CustomerProfile {
   marketingConsent   Boolean @default(false)
   themePreferences   Json?
   internalNotes      String?
+  avatarUrl          String?
+  address            String?
+  bio                String?
+  birthDate           DateTime?
 }
 
 model Role {

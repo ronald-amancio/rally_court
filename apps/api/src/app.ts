@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { prisma } from './prisma.js';
 import { issueSession, readSession, revokeSession } from './auth.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { sendVerificationCode } from './email.js';
 import { z } from 'zod';
 
 export const createApp = () => {
@@ -38,14 +39,30 @@ export const createApp = () => {
     await issueSession(request, response, user.id, parsed.data.rememberMe);
     return response.json({ user: { id: user.id, email: user.email, displayName: user.displayName }, rememberMe: parsed.data.rememberMe });
   });
-  const registerSchema = z.object({ displayName: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), password: z.string().min(10).max(128).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/) });
+  const registerSchema = z.object({ displayName: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), password: z.string().min(10).max(128).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/), confirmPassword: z.string() }).refine(value => value.password === value.confirmPassword, { message: 'Passwords do not match.' });
   app.post('/api/v1/auth/register', loginLimiter, async (request, response) => {
     const parsed = registerSchema.safeParse(request.body);
     if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Use a valid email and a 10+ character password with upper, lower, and numeric characters.' } });
     if (await prisma.user.findUnique({ where: { email: parsed.data.email } })) return response.status(409).json({ error: { code: 'EMAIL_IN_USE', message: 'An account with this email already exists.' } });
     const customerRole = await prisma.role.upsert({ where: { name: 'Customer' }, update: {}, create: { name: 'Customer' } });
-    const user = await prisma.user.create({ data: { displayName: parsed.data.displayName, email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password), status: config.NODE_ENV === 'development' ? 'ACTIVE' : 'PENDING_VERIFICATION', emailVerified: config.NODE_ENV === 'development' ? new Date() : null, roles: { create: { roleId: customerRole.id } } } });
-    return response.status(201).json({ user: { id: user.id, email: user.email, displayName: user.displayName }, requiresVerification: config.NODE_ENV !== 'development' });
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const user = await prisma.$transaction(async tx => {
+      const created = await tx.user.create({ data: { displayName: parsed.data.displayName, email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password), status: 'PENDING_VERIFICATION', profile: { create: { preferredSports: [] } }, roles: { create: { roleId: customerRole.id } } } });
+      await tx.emailVerificationCode.create({ data: { userId: created.id, codeHash: createHash('sha256').update(code).digest('hex'), expiresAt: new Date(Date.now() + 15 * 60_000) } });
+      return created;
+    });
+    const emailSent = await sendVerificationCode(user.email, user.displayName, code).catch(error => { request.log.error({ error }, 'Verification email delivery failed'); return false; });
+    return response.status(201).json({ user: { id: user.id, email: user.email, displayName: user.displayName }, requiresVerification: true, emailSent, ...(config.NODE_ENV === 'development' && !emailSent ? { developmentVerificationCode: code } : {}) });
+  });
+  const verificationSchema = z.object({ email: z.string().email().transform(value => value.toLowerCase()), code: z.string().regex(/^\d{6}$/) });
+  app.post('/api/v1/auth/verify-email', loginLimiter, async (request, response) => {
+    const parsed = verificationSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_CODE', message: 'Enter the six-digit verification code.' } });
+    const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    if (!user) return response.status(400).json({ error: { code: 'INVALID_CODE', message: 'The verification code is invalid or expired.' } });
+    const verification = await prisma.emailVerificationCode.findFirst({ where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } }, orderBy: { createdAt: 'desc' } });
+    if (!verification || verification.codeHash !== createHash('sha256').update(parsed.data.code).digest('hex')) { if (verification) await prisma.emailVerificationCode.update({ where: { id: verification.id }, data: { attempts: { increment: 1 } } }); return response.status(400).json({ error: { code: 'INVALID_CODE', message: 'The verification code is invalid or expired.' } }); }
+    await prisma.$transaction([prisma.emailVerificationCode.update({ where: { id: verification.id }, data: { usedAt: new Date() } }), prisma.user.update({ where: { id: user.id }, data: { status: 'ACTIVE', emailVerified: new Date() } })]);
+    return response.json({ message: 'Email verified. You can now sign in.' });
   });
   const forgotSchema = z.object({ email: z.string().email().transform(value => value.toLowerCase()) });
   app.post('/api/v1/auth/forgot-password', loginLimiter, async (request, response) => {
@@ -71,7 +88,7 @@ export const createApp = () => {
   app.get('/api/v1/auth/me', async (request, response) => {
     const session = await readSession(request);
     if (!session) return response.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in required.' } });
-    return response.json({ user: { id: session.user.id, email: session.user.email, displayName: session.user.displayName, roles: session.user.roles.map(item => item.role.name) }, rememberMe: session.rememberMe });
+    return response.json({ user: { id: session.user.id, email: session.user.email, displayName: session.user.displayName, roles: session.user.roles.map(item => item.role.name), profile: session.user.profile }, rememberMe: session.rememberMe });
   });
   app.post('/api/v1/auth/logout', async (request, response) => { await revokeSession(request, response); return response.status(204).send(); });
 
@@ -80,6 +97,12 @@ export const createApp = () => {
     if (!session) response.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in required.' } });
     return session;
   };
+  const profileSchema = z.object({ displayName: z.string().trim().min(2).max(100), phone: z.string().trim().max(30).optional().default(''), address: z.string().trim().max(250).optional().default(''), bio: z.string().trim().max(500).optional().default(''), birthDate: z.union([z.string().date(), z.literal('')]).optional().default(''), avatarUrl: z.union([z.string().url(), z.string().regex(/^data:image\/(png|jpeg|webp);base64,/), z.literal('')]).optional().default('') });
+  app.patch('/api/v1/profile', async (request, response) => {
+    const session = await requireUser(request, response); if (!session) return; const parsed = profileSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_PROFILE', message: 'Review the profile information and image.' } });
+    const user = await prisma.user.update({ where: { id: session.user.id }, data: { displayName: parsed.data.displayName, profile: { upsert: { create: { phone: parsed.data.phone, address: parsed.data.address, bio: parsed.data.bio, birthDate: parsed.data.birthDate ? new Date(parsed.data.birthDate) : null, avatarUrl: parsed.data.avatarUrl, preferredSports: [] }, update: { phone: parsed.data.phone, address: parsed.data.address, bio: parsed.data.bio, birthDate: parsed.data.birthDate ? new Date(parsed.data.birthDate) : null, avatarUrl: parsed.data.avatarUrl } } } }, include: { profile: true, roles: { include: { role: true } } } });
+    return response.json({ data: { id: user.id, name: user.displayName, email: user.email, role: user.roles[0]?.role.name ?? 'Customer', status: user.status, phone: user.profile?.phone ?? '', address: user.profile?.address ?? '', bio: user.profile?.bio ?? '', birthDate: user.profile?.birthDate, avatarUrl: user.profile?.avatarUrl ?? '' } });
+  });
   const money = z.coerce.number().finite().nonnegative().transform(value => Math.round(value * 100));
 
   app.get('/api/v1/customers', async (request, response) => {

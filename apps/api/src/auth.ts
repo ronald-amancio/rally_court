@@ -21,7 +21,7 @@ export async function issueSession(request: Request, response: Response, userId:
 export async function readSession(request: Request) {
   const token = cookies(request)[COOKIE];
   if (!token) return null;
-  return prisma.session.findFirst({ where: { tokenHash: digest(token), revokedAt: null, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } }, include: { user: { include: { roles: { include: { role: true } } } } } });
+  return prisma.session.findFirst({ where: { tokenHash: digest(token), revokedAt: null, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } }, include: { user: { include: { profile: true, roles: { include: { role: true } } } } } });
 }
 
 export async function revokeSession(request: Request, response: Response) {

@@ -14,7 +14,7 @@
 - [x] User Management with interactive role and status controls
 - [x] Four-minute inactivity warning and five-minute login redirect
 - [x] Compact mobile authentication layout for narrow and short phone screens
-- [ ] Brevo email verification
+- [x] Brevo API email verification with secure six-digit codes and local development fallback
 - [x] Persistent cookie authentication and database-backed sessions
 - [x] Database-backed customer, invitation, court, product, reservation, and sale creation
 - [x] Transactional reservation overlap validation and inventory-safe sales
@@ -26,6 +26,8 @@
 - [x] Clickable user and customer profiles with responsive identity QR presentation
 - [x] Responsive notification center with unread badge and icon-only theme control
 - [x] Multi-item point-of-sale checkout with transactional inventory deductions
+- [x] User self-profile editing with photo, phone, address, biography, and birth date
+- [x] Rally Court visual assets applied to authentication, reservations, sales, and courts
 
 ## Known constraint
 

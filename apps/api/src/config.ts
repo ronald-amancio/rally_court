@@ -6,7 +6,10 @@ const schema = z.object({
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
-  SESSION_SECRET: z.string().min(32)
+  SESSION_SECRET: z.string().min(32),
+  BREVO_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM: z.string().email().optional().default('no-reply@rallycourt.local'),
+  EMAIL_FROM_NAME: z.string().optional().default('Rally Court')
 });
 
 /** Validates configuration at startup so unsafe partial deployments fail fast. */

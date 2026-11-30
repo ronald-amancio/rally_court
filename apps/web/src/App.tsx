@@ -66,7 +66,34 @@ function SalesPage(){const [open,setOpen]=useState(false);const [rows,setRows]=u
 function ReportsPage() { return <><section className="metrics"><article className="metric teal"><span>Total revenue</span><strong>&#8369;0</strong><small>Selected period</small></article><article className="metric blue"><span>Total bookings</span><strong>0</strong><small>Selected period</small></article><article className="metric purple"><span>Products</span><strong>1</strong><small>Active inventory</small></article><article className="metric orange"><span>Total sales</span><strong>0</strong><small>Selected period</small></article></section><PagePanel title="Monthly Revenue"><EmptyState title="No report data yet" text="Revenue analytics will appear after completed transactions." /></PagePanel></>; }
 function SettingsPage(){const [tab,setTab]=useState<'appearance'|'courts'>('appearance');return <><div className="tabs"><button className={tab==='appearance'?'active':''} onClick={()=>setTab('appearance')}>Appearance</button><button className={tab==='courts'?'active':''} onClick={()=>setTab('courts')}>Courts</button></div>{tab==='appearance'?<PagePanel title="Theme & Background"><div className="settings-grid"><label>Primary color<input type="color" defaultValue="#11c99a" /></label><label>Accent color<input type="color" defaultValue="#387ff2" /></label><label>Background color<input type="color" defaultValue="#050b20" /></label></div></PagePanel>:<CourtsPage/>}</>}
 function CourtsPage(){const [open,setOpen]=useState(false);const [rows,setRows]=useState<string[][]>([]);const load=useCallback(()=>apiRequest('/courts').then(body=>setRows(body.data.map((item:any)=>[item.name,item.type,peso(item.baseRateMinor),item.status]))).catch(()=>setRows([])),[]);useEffect(()=>{void load();},[load]);return <><PagePanel title="Court Management" action="Add Court" onAction={()=>setOpen(true)}><DataTable headers={['Name','Type','Hourly Rate','Status']} rows={rows}/></PagePanel>{open&&<QuickCreateModal title="Add Court" fields={[{name:'name',label:'Court Name'},{name:'type',label:'Type',options:['BADMINTON','PICKLEBALL','TENNIS','BASKETBALL']},{name:'hourlyRate',label:'Hourly Rate',type:'number'},{name:'status',label:'Status',options:['AVAILABLE','MAINTENANCE','INACTIVE']}]} onClose={()=>setOpen(false)} onSave={async values=>{await apiRequest('/courts',{method:'POST',body:JSON.stringify(values)});await load();setOpen(false);}}/>}</>}
-function UserManagementPage(){const [invite,setInvite]=useState(false);const [users,setUsers]=useState<UserRow[]>([]);const roles:Role[]=['Super Administrator','Administrator','Court Manager','Cashier','Inventory Staff','Customer'];const load=useCallback(()=>apiRequest('/users').then(body=>setUsers(body.data.map((item:any)=>({id:item.id,name:item.name,email:item.email,role:(roles.includes(item.role)?item.role:'Customer') as Role,status:item.status==='SUSPENDED'?'Suspended':'Active'}))).catch(()=>setUsers([])),[]);useEffect(()=>{void load();},[load]);return <><PagePanel title="Users & Roles" action="Invite User" onAction={()=>setInvite(true)}><div className="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody>{users.map(user=><tr key={user.id}><td>{user.name}</td><td>{user.email}</td><td>{user.role}</td><td><span className={`status ${user.status.toLowerCase()}`}>{user.status}</span></td></tr>)}</tbody></table></div></PagePanel>{invite&&<QuickCreateModal title="Invite User" fields={[{name:'name',label:'Name'},{name:'email',label:'Email',type:'email'},{name:'role',label:'Role',options:roles}]} onClose={()=>setInvite(false)} onSave={async values=>{await apiRequest('/users/invitations',{method:'POST',body:JSON.stringify(values)});await load();setInvite(false);}}/>}</>}
+function UserManagementPage() {
+  const [invite, setInvite] = useState(false);
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const roles: Role[] = ['Super Administrator', 'Administrator', 'Court Manager', 'Cashier', 'Inventory Staff', 'Customer'];
+  const load = useCallback(async () => {
+    try {
+      const body = await apiRequest('/users');
+      setUsers(body.data.map((item: { id: string; name: string; email: string; role: string; status: string }) => ({
+        id: item.id,
+        name: item.name,
+        email: item.email,
+        role: roles.includes(item.role as Role) ? item.role as Role : 'Customer',
+        status: item.status === 'SUSPENDED' ? 'Suspended' : 'Active'
+      })));
+    } catch {
+      setUsers([]);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <PagePanel title="Users & Roles" action="Invite User" onAction={() => setInvite(true)}>
+      <div className="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody>
+        {users.map(user => <tr key={user.id}><td>{user.name}</td><td>{user.email}</td><td>{user.role}</td><td><span className={`status ${user.status.toLowerCase()}`}>{user.status}</span></td></tr>)}
+      </tbody></table></div>
+    </PagePanel>
+    {invite && <QuickCreateModal title="Invite User" fields={[{ name: 'name', label: 'Name' }, { name: 'email', label: 'Email', type: 'email' }, { name: 'role', label: 'Role', options: roles }]} onClose={() => setInvite(false)} onSave={async values => { await apiRequest('/users/invitations', { method: 'POST', body: JSON.stringify(values) }); await load(); setInvite(false); }} />}
+  </>;
+}
 function PagePanel({title,action,onAction,children}:{title:string;action?:string;onAction?:()=>void;children:ReactNode}) { return <section className="page-panel"><div className="panel-heading"><h2>{title}</h2>{action&&<button className="primary-button" onClick={onAction}>+ {action}</button>}</div>{children}</section>; }
 function DataTable({headers,rows=[]}:{headers:string[];rows?:string[][]}) { return <div className="table-wrap"><table><thead><tr>{headers.map(header=><th key={header}>{header}</th>)}</tr></thead><tbody>{rows.length?rows.map((row,index)=><tr key={index}>{row.map((cell,i)=><td key={i}>{cell}</td>)}</tr>):<tr><td className="table-empty" colSpan={headers.length}>No records found</td></tr>}</tbody></table></div>; }
 function EmptyState({title,text}:{title:string;text:string}) { return <div className="empty"><CalendarDays /><strong>{title}</strong><span>{text}</span></div>; }

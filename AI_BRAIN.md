@@ -30,7 +30,15 @@ Build a production-grade court reservation platform using the supplied Rally Cou
 
 ## Current work
 
-Routed admin shell, User Management and role controls, Celestial Meadows-style inactivity timeout, login redirect, validated database model, and security baseline.
+Authenticated, PostgreSQL-backed create and list workflows for customers, users/invitations, courts, products, reservations, and sales. The admin shell also includes role visibility, inactivity timeout, login redirect, responsive authentication, and collapsible navigation.
+
+## Transaction contracts
+
+- Reservation prices are calculated by the API from the court hourly rate and duration.
+- Reservation creation uses a serializable transaction and rejects schedule overlaps for the same court.
+- Sale totals are calculated by the API from stored product prices.
+- A sale and its inventory deduction happen in one serializable PostgreSQL transaction; insufficient stock rejects the sale.
+- Financial, inventory, reservation, and administrative creates write audit records.
 
 ## Session timeout contract
 
@@ -49,7 +57,7 @@ Routed admin shell, User Management and role controls, Celestial Meadows-style i
 
 ## Next work
 
-Persistent authentication with Brevo verification, server-enforced RBAC, module CRUD APIs, court availability, reservation transactions, payment adapters, tickets, and reports.
+Brevo invitation/verification delivery, granular server-enforced RBAC, edit/delete workflows, payment adapters, reservation tickets, and expanded reports.
 
 ## Commands
 

@@ -15,12 +15,14 @@
 - [x] Four-minute inactivity warning and five-minute login redirect
 - [x] Compact mobile authentication layout for narrow and short phone screens
 - [ ] Brevo email verification
-- [ ] Persistent authentication and server-enforced RBAC
-- [ ] Transactional court availability and reservations
+- [x] Persistent cookie authentication and database-backed sessions
+- [x] Database-backed customer, invitation, court, product, reservation, and sale creation
+- [x] Transactional reservation overlap validation and inventory-safe sales
+- [ ] Granular server-enforced RBAC
 - [ ] Payment provider adapters and webhooks
 - [ ] Reservation ticket and QR workflow
 - [ ] Customer profiling and dashboards
-- [ ] Sales, inventory, reports, and background worker
+- [ ] Expanded reports and background worker
 
 ## Known constraint
 

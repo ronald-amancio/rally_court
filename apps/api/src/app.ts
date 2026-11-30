@@ -167,7 +167,16 @@ export const createApp = () => {
   });
 
   app.get('/api/v1/sales', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.sale.findMany({ include: { items: { include: { product: true } }, customer: true }, orderBy: { createdAt: 'desc' } }); return response.json({ data }); });
-  app.post('/api/v1/sales/:saleId/verify-payment', async (request,response)=>{const session=await requireUser(request,response);if(!session)return;const sale=await prisma.sale.findUnique({where:{id:request.params.saleId},include:{payments:true}});if(!sale)return response.status(404).json({error:{code:'SALE_NOT_FOUND',message:'Sale not found.'}});if(sale.status==='COMPLETED')return response.json({data:sale,payment:{status:'SUCCEEDED'}});const payment=sale.payments.at(-1);if(!payment?.providerReference)return response.status(409).json({error:{code:'PAYMENT_NOT_VERIFIABLE',message:'This payment requires manual confirmation.'}});const verification=await verifyHostedPayment(payment.provider,payment.providerReference);if(!verification.paid)return response.status(202).json({data:sale,payment:{status:'PENDING',providerStatus:verification.providerStatus}});const updated=await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{status:'SUCCEEDED',metadata:{providerStatus:verification.providerStatus}}});const completed=await tx.sale.update({where:{id:sale.id},data:{status:'COMPLETED'}});await tx.auditLog.create({data:{actorId:session.user.id,action:'PAYMENT_VERIFIED',entityType:'Sale',entityId:sale.id,metadata:{provider:payment.provider}}});return completed;});return response.json({data:updated,payment:{status:'SUCCEEDED'}});});
+  app.post('/api/v1/sales/:saleId/verify-payment', async (request,response)=>{
+    const session=await requireUser(request,response);if(!session)return;
+    const saleId=String(request.params.saleId??'');if(!saleId)return response.status(400).json({error:{code:'SALE_REQUIRED',message:'Sale ID is required.'}});
+    const sale=await prisma.sale.findUnique({where:{id:saleId},include:{payments:true}});if(!sale)return response.status(404).json({error:{code:'SALE_NOT_FOUND',message:'Sale not found.'}});
+    if(sale.status==='COMPLETED')return response.json({data:sale,payment:{status:'SUCCEEDED'}});
+    const payment=sale.payments.at(-1);if(!payment?.providerReference)return response.status(409).json({error:{code:'PAYMENT_NOT_VERIFIABLE',message:'This payment requires manual confirmation.'}});
+    const verification=await verifyHostedPayment(payment.provider,payment.providerReference);if(!verification.paid)return response.status(202).json({data:sale,payment:{status:'PENDING',providerStatus:verification.providerStatus}});
+    const updated=await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{status:'SUCCEEDED',metadata:{providerStatus:verification.providerStatus}}});const completed=await tx.sale.update({where:{id:sale.id},data:{status:'COMPLETED'}});await tx.auditLog.create({data:{actorId:session.user.id,action:'PAYMENT_VERIFIED',entityType:'Sale',entityId:sale.id,metadata:{provider:payment.provider}}});return completed;});
+    return response.json({data:updated,payment:{status:'SUCCEEDED'}});
+  });
   const saleSchema = z.object({
     customerEmail: z.union([z.string().email(), z.literal('')]).default(''),
     items: z.array(z.object({ productId: z.string().min(1), quantity: z.coerce.number().int().positive().max(999) })).min(1).max(50),
@@ -228,3 +237,4 @@ export const createApp = () => {
   app.use(onError);
   return app;
 };
+

@@ -98,6 +98,19 @@ model EmailVerificationCode {
   @@index([userId, expiresAt])
 }
 
+model UserInvitation {
+  id          String    @id @default(cuid())
+  email       String
+  displayName String
+  roleName    String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  invitedById String
+  createdAt   DateTime  @default(now())
+  @@index([email, expiresAt])
+}
+
 model Session {
   id         String    @id @default(cuid())
   userId     String
@@ -320,3 +333,4 @@ model AuditLog {
   createdAt  DateTime @default(now())
   @@index([entityType, entityId])
 }
+

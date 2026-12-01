@@ -96,6 +96,8 @@ Brevo invitation delivery, edit/delete workflows, payment adapters, reservation 
 - Courts default to daily operating hours of 09:00-21:00 unless an administrator configures a different weekly schedule. Exceptional closures override weekly availability.
 - Dashboard cards, current-month metrics, seven-day revenue trend, percentage change, and upcoming reservations are loaded from PostgreSQL and are scoped to the signed-in user where appropriate.
 - Reservation checkout and Sales checkout share the same client payment event and provider-styled payment modal.
+- Reports are defined by the API in `reports.ts`; the web client renders only the report catalog, parameters, summaries, and table data returned by the backend.
+- Invitations are for unregistered email addresses. They expire after 72 hours, carry the assigned role, lead to registration/password setup, and still require a six-digit email verification before sign-in.
 
 ## Commands
 

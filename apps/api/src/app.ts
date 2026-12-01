@@ -8,7 +8,8 @@ import { config } from './config.js';
 import { prisma } from './prisma.js';
 import { issueSession, readSession, revokeSession } from './auth.js';
 import { hashPassword, verifyPassword } from './password.js';
-import { sendReservationConfirmation, sendVerificationCode } from './email.js';
+import { sendReservationConfirmation, sendUserInvitation, sendVerificationCode } from './email.js';
+import { reportCatalog, runReport } from './reports.js';
 import { createPayMongoCheckout, createPayPalCheckout, createStripeCheckout, verifyHostedPayment } from './payments.js';
 import { renderSaleReceipt } from './receipt.js';
 import { renderReservationReceipt } from './reservation-receipt.js';
@@ -42,16 +43,20 @@ export const createApp = () => {
     await issueSession(request, response, user.id, parsed.data.rememberMe);
     return response.json({ user: { id: user.id, email: user.email, displayName: user.displayName }, rememberMe: parsed.data.rememberMe });
   });
-  const registerSchema = z.object({ displayName: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), password: z.string().min(10).max(128).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/), confirmPassword: z.string() }).refine(value => value.password === value.confirmPassword, { message: 'Passwords do not match.' });
+  app.get('/api/v1/auth/invitations/:token',async(request,response)=>{const tokenHash=createHash('sha256').update(request.params.token).digest('hex');const invitation=await prisma.userInvitation.findFirst({where:{tokenHash,acceptedAt:null,expiresAt:{gt:new Date()}}});if(!invitation)return response.status(404).json({error:{code:'INVALID_INVITATION',message:'This invitation is invalid or expired.'}});return response.json({data:{name:invitation.displayName,email:invitation.email,role:invitation.roleName,expiresAt:invitation.expiresAt}});});
+  const registerSchema = z.object({ displayName: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), password: z.string().min(10).max(128).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/), confirmPassword: z.string(),inviteToken:z.string().optional().default('') }).refine(value => value.password === value.confirmPassword, { message: 'Passwords do not match.' });
   app.post('/api/v1/auth/register', loginLimiter, async (request, response) => {
     const parsed = registerSchema.safeParse(request.body);
     if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'Use a valid email and a 10+ character password with upper, lower, and numeric characters.' } });
     if (await prisma.user.findUnique({ where: { email: parsed.data.email } })) return response.status(409).json({ error: { code: 'EMAIL_IN_USE', message: 'An account with this email already exists.' } });
-    const customerRole = await prisma.role.upsert({ where: { name: 'Customer' }, update: {}, create: { name: 'Customer' } });
+    const invitation=parsed.data.inviteToken?await prisma.userInvitation.findFirst({where:{tokenHash:createHash('sha256').update(parsed.data.inviteToken).digest('hex'),acceptedAt:null,expiresAt:{gt:new Date()}}}):null;
+    if(parsed.data.inviteToken&&(!invitation||invitation.email!==parsed.data.email))return response.status(400).json({error:{code:'INVALID_INVITATION',message:'This invitation does not match the email address or has expired.'}});
+    const assignedRole = await prisma.role.upsert({ where: { name: invitation?.roleName??'Customer' }, update: {}, create: { name: invitation?.roleName??'Customer' } });
     const code = String(Math.floor(100000 + Math.random() * 900000));
     const user = await prisma.$transaction(async tx => {
-      const created = await tx.user.create({ data: { displayName: parsed.data.displayName, email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password), status: 'PENDING_VERIFICATION', profile: { create: { preferredSports: [] } }, roles: { create: { roleId: customerRole.id } } } });
+      const created = await tx.user.create({ data: { displayName: parsed.data.displayName, email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password), status: 'PENDING_VERIFICATION', profile: { create: { preferredSports: [] } }, roles: { create: { roleId: assignedRole.id } } } });
       await tx.emailVerificationCode.create({ data: { userId: created.id, codeHash: createHash('sha256').update(code).digest('hex'), expiresAt: new Date(Date.now() + 15 * 60_000) } });
+      if(invitation)await tx.userInvitation.update({where:{id:invitation.id},data:{acceptedAt:new Date()}});
       return created;
     });
     const emailSent = await sendVerificationCode(user.email, user.displayName, code).catch(error => { request.log.error({ error }, 'Verification email delivery failed'); return false; });
@@ -123,7 +128,7 @@ export const createApp = () => {
   app.get('/api/v1/customers', async (request, response) => {
     if (!await requireRoles(request, response, [...ADMIN_ROLES, 'Court Manager', 'Cashier'])) return;
     const customers = await prisma.user.findMany({ where: { roles: { some: { role: { name: 'Customer' } } } }, include: { profile: true, reservations: true, sales: true }, orderBy: { createdAt: 'desc' } });
-    return response.json({ data: customers.map(customer => ({ id: customer.id, name: customer.displayName, email: customer.email, phone: customer.profile?.phone ?? '', classification: customer.profile?.classification ?? 'NEW', reservations: customer.reservations.length, totalSpentMinor: customer.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), status: customer.status })) });
+    return response.json({ data: customers.map(customer => ({ id: customer.id, name: customer.displayName, email: customer.email, phone: customer.profile?.phone ?? '', avatarUrl:customer.profile?.avatarUrl??'', classification: customer.profile?.classification ?? 'NEW', reservations: customer.reservations.length, totalSpentMinor: customer.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), status: customer.status })) });
   });
   const customerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.string().email().transform(value => value.toLowerCase()), phone: z.string().trim().max(30).optional().default('') });
   app.post('/api/v1/customers', async (request, response) => {
@@ -141,7 +146,7 @@ export const createApp = () => {
   app.get('/api/v1/users', async (request, response) => {
     if (!await requireRoles(request, response, ADMIN_ROLES)) return;
     const users = await prisma.user.findMany({ include: { profile: true, roles: { include: { role: true } }, reservations: true, sales: true }, orderBy: { createdAt: 'desc' } });
-    return response.json({ data: users.map(user => ({ id: user.id, name: user.displayName, email: user.email, phone: user.profile?.phone ?? '', classification: user.profile?.classification ?? 'STAFF', roles: user.roles.map(item => item.role.name), status: user.status, reservations: user.reservations.length, totalSpentMinor: user.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), joinedAt: user.createdAt })) });
+    return response.json({ data: users.map(user => ({ id: user.id, name: user.displayName, email: user.email, phone: user.profile?.phone ?? '', avatarUrl:user.profile?.avatarUrl??'', classification: user.profile?.classification ?? 'STAFF', roles: user.roles.map(item => item.role.name), status: user.status, reservations: user.reservations.length, totalSpentMinor: user.sales.reduce((sum, sale) => sum + sale.totalMinor, 0), joinedAt: user.createdAt })) });
   });
   app.get('/api/v1/roles', async (request, response) => {
     if (!await requireRoles(request, response, ADMIN_ROLES)) return;
@@ -178,9 +183,10 @@ export const createApp = () => {
     const session = await requireRoles(request, response, ADMIN_ROLES); if (!session) return;
     const parsed = inviteSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_INVITATION', message: 'Enter a valid name, email, and role.' } });
     if (await prisma.user.findUnique({ where: { email: parsed.data.email } })) return response.status(409).json({ error: { code: 'EMAIL_IN_USE', message: 'That email is already registered.' } });
-    const role = await prisma.role.upsert({ where: { name: parsed.data.role }, update: {}, create: { name: parsed.data.role } });
-    const user = await prisma.$transaction(async tx => { const created = await tx.user.create({ data: { displayName: parsed.data.name, email: parsed.data.email, status: 'PENDING_VERIFICATION', roles: { create: { roleId: role.id } } } }); await tx.auditLog.create({ data: { actorId: session.user.id, action: 'USER_INVITED', entityType: 'User', entityId: created.id, metadata: { role: role.name } } }); return created; });
-    return response.status(201).json({ data: user, message: 'Invitation created. Email delivery will be enabled with Brevo configuration.' });
+    const token=randomBytes(32).toString('base64url');const invitationUrl=`${config.WEB_ORIGIN}/register?invite=${encodeURIComponent(token)}`;
+    const invitation=await prisma.$transaction(async tx=>{await tx.userInvitation.updateMany({where:{email:parsed.data.email,acceptedAt:null},data:{acceptedAt:new Date()}});const created=await tx.userInvitation.create({data:{email:parsed.data.email,displayName:parsed.data.name,roleName:parsed.data.role,tokenHash:createHash('sha256').update(token).digest('hex'),expiresAt:new Date(Date.now()+72*60*60_000),invitedById:session.user.id}});await tx.auditLog.create({data:{actorId:session.user.id,action:'USER_INVITED',entityType:'UserInvitation',entityId:created.id,metadata:{email:parsed.data.email,role:parsed.data.role}}});return created;});
+    const emailSent=await sendUserInvitation(parsed.data.email,parsed.data.name,parsed.data.role,invitationUrl,session.user.displayName).catch(error=>{request.log.error({error},'Invitation email delivery failed');return false;});
+    return response.status(201).json({data:{id:invitation.id,email:invitation.email,role:invitation.roleName,expiresAt:invitation.expiresAt},emailSent,message:emailSent?'Invitation email sent.':'Invitation created, but email delivery is not configured.',...(config.NODE_ENV==='development'&&!emailSent?{developmentInvitationUrl:invitationUrl}:{})});
   });
 
   app.get('/api/v1/courts', async (request, response) => { if (!await requireUser(request, response)) return; const courts=await prisma.court.findMany({ include:{availability:true,closures:{where:{endsAt:{gte:new Date()}},orderBy:{startsAt:'asc'}}}, orderBy: { name: 'asc' } });return response.json({data:courts.map(court=>({...court,availability:court.availability.length?court.availability:Array.from({length:7},(_,dayOfWeek)=>({id:`default-${court.id}-${dayOfWeek}`,courtId:court.id,dayOfWeek,openTime:'09:00',closeTime:'21:00',active:true}))}))}); });
@@ -201,6 +207,8 @@ export const createApp = () => {
   });
 
   app.get('/api/v1/reports/summary',async(request,response)=>{if(!await requireRoles(request,response,ADMIN_ROLES))return;const [products,sales,reservations,revenue]=await Promise.all([prisma.product.count({where:{status:'ACTIVE'}}),prisma.sale.count({where:{status:'COMPLETED'}}),prisma.reservation.count({where:{status:{in:['CONFIRMED','COMPLETED','CHECKED_IN']}}}),prisma.sale.aggregate({where:{status:'COMPLETED'},_sum:{totalMinor:true}})]);return response.json({data:{products,totalSales:sales,totalBookings:reservations,totalRevenueMinor:revenue._sum.totalMinor??0}});});
+  app.get('/api/v1/reports/catalog',async(request,response)=>{if(!await requireRoles(request,response,ADMIN_ROLES))return;return response.json({data:reportCatalog});});
+  app.get('/api/v1/reports/:reportId/run',async(request,response)=>{if(!await requireRoles(request,response,ADMIN_ROLES))return;try{return response.json({data:await runReport(request.params.reportId,request.query)});}catch(error){return response.status(400).json({error:{code:'INVALID_REPORT_PARAMETERS',message:error instanceof Error?error.message:'Unable to run report.'}});}});
   app.get('/api/v1/dashboard/summary',async(request,response)=>{
     const session=await requireUser(request,response);if(!session)return;
     const staff=hasRole(session,[...ADMIN_ROLES,'Court Manager','Cashier','Inventory Staff']);

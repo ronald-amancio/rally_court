@@ -17,6 +17,12 @@ export async function sendVerificationCode(email: string, name: string, code: st
   return true;
 }
 
+export async function sendUserInvitation(email:string,name:string,role:string,invitationUrl:string,inviterName:string){
+  if(!config.BREVO_API_KEY)return false;
+  const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':config.BREVO_API_KEY,'content-type':'application/json'},body:JSON.stringify({sender:{email:config.EMAIL_FROM,name:config.EMAIL_FROM_NAME},to:[{email,name}],subject:`You're invited to Rally Court as ${role}`,htmlContent:`<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:28px;background:#f4f8fc"><div style="background:white;border-radius:18px;padding:30px;border:1px solid #dce6f1"><h1 style="margin:0;color:#0d7465">Rally Court</h1><p style="color:#61708a">Court reservations, sales, and inventory</p><h2>Hello ${escapeHtml(name)},</h2><p>${escapeHtml(inviterName)} invited you to join Rally Court with the <strong>${escapeHtml(role)}</strong> role.</p><p>Use the secure button below to create your password. We will then email a six-digit verification code before your first sign-in.</p><p style="margin:28px 0"><a href="${escapeHtml(invitationUrl)}" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#0d9488;color:white;text-decoration:none;font-weight:bold">Accept invitation</a></p><p style="font-size:12px;color:#718096;overflow-wrap:anywhere">Or copy this link: ${escapeHtml(invitationUrl)}</p><p style="font-size:12px;color:#718096">This invitation expires in 72 hours. If you were not expecting it, you can ignore this email.</p></div></div>`})});
+  if(!response.ok)throw new Error(`Brevo rejected invitation email (${response.status}).`);return true;
+}
+
 type ReservationEmail = { reference:string; customerName:string; customerEmail:string; courtName:string; startsAt:Date; endsAt:Date; totalMinor:number; depositMinor:number; paymentMethod:string };
 
 /** Sends the customer proof of reservation and a separate operational alert to the administrator. */
@@ -31,3 +37,4 @@ export async function sendReservationConfirmation(details:ReservationEmail) {
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]!);
+

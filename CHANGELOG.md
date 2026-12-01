@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 - Backend report center and invitation onboarding
+
+- Added backend-owned Sales, Inventory, and Users report templates with report-specific dynamic parameters and live PostgreSQL results.
+- Added a responsive report center with printable report output and interactive KPI cards.
+- Fixed profile images in sidebar, Customer, and User Management avatars and synchronized the active profile after saving.
+- Expanded Manage User Access into a responsive landscape desktop dialog.
+- Added expiring email invitation links, backend invitation email template, assigned-role registration, and mandatory six-digit email verification.
+
 ## 2026-12-01 - Database command repair
 
 - Added the root `db:push` command and API `prisma:push` script so `corepack pnpm db:push` synchronizes PostgreSQL with the Prisma schema.

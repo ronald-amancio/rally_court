@@ -47,6 +47,9 @@
 - [x] Role-aware reservation calendar with reservation, closure, fully reserved, and vacant indicators
 - [x] Daily 09:00-21:00 default court hours with configurable weekly overrides and exceptional closures
 - [x] Live dashboard metrics, upcoming reservations, revenue percentage, and interactive seven-day trend
+- [x] Backend report catalog for Sales, Inventory, and Users with unique dynamic parameters and printable results
+- [x] Tokenized user invitation email, assigned-role onboarding, and verification-code activation
+- [x] Profile image rendering in shell and management grids
 - [x] Searchable reservation customer selection, court imagery, calendar/date-time controls, and reusable deposit checkout
 
 ## Known constraint

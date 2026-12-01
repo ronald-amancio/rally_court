@@ -18,7 +18,7 @@
 - [x] Persistent cookie authentication and database-backed sessions
 - [x] Database-backed customer, invitation, court, product, reservation, and sale creation
 - [x] Transactional reservation overlap validation and inventory-safe sales
-- [ ] Granular server-enforced RBAC
+- [x] Granular role assignment with Customer-by-default registration, searchable users, multi-role checkboxes, audited access updates, and protected administrative APIs
 - [x] Hosted checkout initialization for PayMongo GCash, Stripe/Card, and PayPal, with server-side return verification
 - [ ] Signed provider webhooks and automated failed-payment stock release
 - [ ] Reservation ticket and QR workflow
@@ -43,7 +43,13 @@
 - [x] Printable reservation acknowledgment and backend reservation email templates
 - [x] Reservation/admin notification feed with page navigation
 - [x] Four-minute session warning with countdown and progress bar; automatic logout at five minutes
+- [x] Customer listing corrected to use Customer role membership instead of requiring a completed profile
+- [x] Role-aware reservation calendar with reservation, closure, fully reserved, and vacant indicators
+- [x] Daily 09:00-21:00 default court hours with configurable weekly overrides and exceptional closures
+- [x] Live dashboard metrics, upcoming reservations, revenue percentage, and interactive seven-day trend
+- [x] Searchable reservation customer selection, court imagery, calendar/date-time controls, and reusable deposit checkout
 
 ## Known constraint
 
 The execution workspace cannot write directly to `E:\Projects\Other\RallyCourt`. GitHub is the authoritative copy; clone it into that path locally.
+

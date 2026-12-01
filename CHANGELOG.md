@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-01 - Reservation scheduler and synchronized dashboard
+
+- Fixed Customer Profiles so Customer-role accounts appear before completing optional profile information.
+- Added a responsive monthly reservation scheduler with hover details and day highlighting.
+- Added distinct reservation, holiday/closure, fully reserved, and vacant states.
+- Added an hourly 9:00 AM-9:00 PM availability view with reserved and vacant slots.
+- Enforced default 9:00 AM-9:00 PM operating hours in the API unless weekly hours override them.
+- Added role-scoped calendar data: administrators see all reservations while customers see their own.
+- Added live dashboard metrics, current-versus-previous-month percentage, interactive seven-day revenue bars, and upcoming reservations.
+- Added sport-specific Unsplash court imagery as a fallback when a court has no uploaded image.
+- Connected calendar date selection to the reservation form and retained the shared Sales/Reservation payment workflow.
+
+## 2026-12-01 - User roles and least-privilege customer access
+
+- Confirmed that public registration always creates a Customer account.
+- Added six defined roles: Super Administrator, Administrator, Court Manager, Cashier, Inventory Staff, and Customer.
+- Added a searchable User Management grid with multiple role badges.
+- Added an admin role editor with checkboxes, account status controls, audit logging, and self-lockout protection.
+- Hid modules outside the signed-in user's assigned roles and redirect blocked client routes to the dashboard.
+- Protected customer, user, court, and inventory administration endpoints with server-side role checks.
+- Associated customer-created sales with the authenticated customer instead of trusting a supplied email address.
+
 ## 2026-12-01
 
 - Replaced the hard-coded sidebar account with the authenticated session user.
@@ -69,3 +91,4 @@
 - Login page and Celestial Meadows-style inactivity warning at four minutes with automatic logout at five minutes.
 - Denser desktop sizing so 100% browser zoom matches the approved 90% reference layout.
 - Allowed Cloudflare Quick Tunnel hostnames for mobile responsive-layout testing without disabling Vite host validation globally.
+

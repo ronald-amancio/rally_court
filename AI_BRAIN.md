@@ -60,9 +60,18 @@ Authenticated, PostgreSQL-backed create and list workflows for customers, users/
 - Vite permits Cloudflare Quick Tunnel subdomains only; host validation remains enabled for other domains.
 - Authentication pages use a compact mobile card capped at 340px, retain 44px touch targets, and tighten further on screens below 380px wide or 700px tall.
 
+## Role and access contract
+
+- Public registration always assigns the `Customer` role; clients cannot choose a privileged role during sign-up.
+- Supported roles are Super Administrator, Administrator, Court Manager, Cashier, Inventory Staff, and Customer.
+- Super Administrators and Administrators manage user roles and account status from the searchable User Management grid.
+- Users may have multiple roles. Role updates replace the complete assignment set, require at least one role, and write an audit record.
+- The active Super Administrator cannot remove their own Super Administrator role or suspend their own account.
+- Customer access is limited to reservations, purchases, their own profile, and personal appearance settings. Administrative APIs enforce permissions independently of navigation visibility.
+
 ## Next work
 
-Brevo invitation/verification delivery, granular server-enforced RBAC, edit/delete workflows, payment adapters, reservation tickets, and expanded reports.
+Brevo invitation delivery, edit/delete workflows, payment adapters, reservation tickets, and expanded reports.
 
 ## Admin experience
 
@@ -82,6 +91,11 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - Authentication uses the Rally Court app icon. Reservation, sales-cart, and court-management imagery use the approved branded assets.
 - Registration requires password confirmation and six-digit email verification. Verification codes are hashed, expire after 15 minutes, and lock after five failed attempts.
 - Authenticated users can edit their own profile details and upload JPEG, PNG, or WebP photos up to 5 MB; the browser validates, resizes to 1024px, and compresses to WebP before persistence.
+- Customer Management is role-driven. Every user assigned the Customer role appears even when their optional profile record is incomplete.
+- The Reservations page contains a role-scoped monthly calendar: administrators see all reservations and customers see only their own records. Calendar dates distinguish reservations, closures/holidays, fully reserved days, and vacancies.
+- Courts default to daily operating hours of 09:00-21:00 unless an administrator configures a different weekly schedule. Exceptional closures override weekly availability.
+- Dashboard cards, current-month metrics, seven-day revenue trend, percentage change, and upcoming reservations are loaded from PostgreSQL and are scoped to the signed-in user where appropriate.
+- Reservation checkout and Sales checkout share the same client payment event and provider-styled payment modal.
 
 ## Commands
 
@@ -92,3 +106,4 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - `pnpm test`
 - `pnpm db:generate`
 - `pnpm db:migrate`
+

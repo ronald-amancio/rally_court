@@ -40,6 +40,10 @@ Authenticated, PostgreSQL-backed create and list workflows for customers, users/
 - A sale and its inventory deduction happen in one serializable PostgreSQL transaction; insufficient stock rejects the sale.
 - Sales support multiple product lines; the API merges duplicate products, recalculates every line from authoritative product prices, and atomically deducts all inventory or rolls the entire sale back.
 - Financial, inventory, reservation, and administrative creates write audit records.
+- Failed sale payments restore inventory; retrying them reclaims stock transactionally before opening a new checkout. Pending payments reuse their existing stock hold.
+- Reservations validate court overlap, configured weekly hours, and exceptional closure periods before persisting.
+- A reservation requires a 50% deposit. It remains `AWAITING_PAYMENT` until the deposit succeeds, then becomes `CONFIRMED`.
+- Promotion validity and discount percentage are server-authoritative; the API calculates discount, total, and deposit.
 
 ## Session timeout contract
 
@@ -68,6 +72,12 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - The sales screen is a multi-line POS grid. Cash completes immediately; GCash uses PayMongo hosted checkout; Stripe/Card uses Stripe Checkout; PayPal uses Orders checkout; bank transfer remains pending with configured instructions. Electronic payments stay pending until server-side provider verification succeeds.
 - Local development defaults to `PAYMENT_MODE=demo`, which displays provider-specific simulated checkout without charging money. Production must use `PAYMENT_MODE=live`.
 - Completed sales expose an API-rendered, escaped 80 mm receipt suitable for the browser print dialog and installed POS printers.
+- Confirmed reservations expose an API-rendered 80 mm acknowledgment containing schedule, court amenities, deposit paid, and remaining balance.
+- Reports always query current PostgreSQL products, completed sales, revenue, and bookings; the UI contains no placeholder counts.
+- Admin reservations can search/select a customer. Customer-role reservations automatically use the authenticated account.
+- Court setup supports descriptions, locations, amenities, image URLs, weekly operating hours, and exceptional closures.
+- Reservation creation sends a backend-owned acknowledgment email to the customer and an operational notification to `ronsynt@yahoo.com` when Brevo is configured.
+- Notification items contain a destination path and navigate to the relevant module when clicked.
 - New sales begin with an empty product selector; inventory products are never silently preselected.
 - Authentication uses the Rally Court app icon. Reservation, sales-cart, and court-management imagery use the approved branded assets.
 - Registration requires password confirmation and six-digit email verification. Verification codes are hashed, expire after 15 minutes, and lock after five failed attempts.

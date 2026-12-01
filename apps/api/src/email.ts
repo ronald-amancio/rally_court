@@ -17,4 +17,17 @@ export async function sendVerificationCode(email: string, name: string, code: st
   return true;
 }
 
+type ReservationEmail = { reference:string; customerName:string; customerEmail:string; courtName:string; startsAt:Date; endsAt:Date; totalMinor:number; depositMinor:number; paymentMethod:string };
+
+/** Sends the customer proof of reservation and a separate operational alert to the administrator. */
+export async function sendReservationConfirmation(details:ReservationEmail) {
+  if (!config.BREVO_API_KEY) return false;
+  const money=(minor:number)=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(minor/100);
+  const schedule=`${details.startsAt.toLocaleString('en-PH',{timeZone:'Asia/Manila'})} - ${details.endsAt.toLocaleString('en-PH',{timeZone:'Asia/Manila'})}`;
+  const summary=`<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:28px"><h1 style="color:#0d7465">Rally Court</h1><h2>Reservation acknowledgment</h2><p>Hello ${escapeHtml(details.customerName)},</p><p>Your court reservation has been recorded.</p><table style="width:100%;border-collapse:collapse"><tr><td>Reference</td><td><b>${escapeHtml(details.reference)}</b></td></tr><tr><td>Court</td><td>${escapeHtml(details.courtName)}</td></tr><tr><td>Schedule</td><td>${escapeHtml(schedule)}</td></tr><tr><td>Total</td><td>${money(details.totalMinor)}</td></tr><tr><td>Required deposit</td><td><b>${money(details.depositMinor)}</b></td></tr><tr><td>Payment</td><td>${escapeHtml(details.paymentMethod)}</td></tr></table><p>Please retain this email as proof of your booking and payment details.</p></div>`;
+  const send=async(email:string,name:string,subject:string,htmlContent:string)=>{const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':config.BREVO_API_KEY,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({sender:{email:config.EMAIL_FROM,name:config.EMAIL_FROM_NAME},to:[{email,name}],subject,htmlContent})});if(!response.ok)throw new Error(`Brevo rejected reservation email (${response.status}).`);};
+  await Promise.all([send(details.customerEmail,details.customerName,`Rally Court reservation ${details.reference}`,summary),send(config.ADMIN_NOTIFICATION_EMAIL,'Rally Court Administrator',`New reservation: ${details.reference}`,summary)]);
+  return true;
+}
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[character]!);

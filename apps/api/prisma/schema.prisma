@@ -169,7 +169,10 @@ model Court {
   maximumMinutes      Int         @default(240)
   status              CourtStatus @default(AVAILABLE)
   amenities           String[]
+  imageUrl             String?
   reservations        Reservation[]
+  availability        CourtAvailability[]
+  closures            CourtClosure[]
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
 }
@@ -258,6 +261,41 @@ model Payment {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   @@index([saleId, status])
+}
+
+model Promotion {
+  id              String   @id @default(cuid())
+  name            String
+  code            String   @unique
+  discountPercent Int
+  validFrom       DateTime
+  validUntil      DateTime
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([active, validFrom, validUntil])
+}
+
+model CourtAvailability {
+  id        String  @id @default(cuid())
+  courtId   String
+  dayOfWeek Int
+  openTime  String
+  closeTime String
+  active    Boolean @default(true)
+  court     Court   @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  @@unique([courtId, dayOfWeek])
+}
+
+model CourtClosure {
+  id        String   @id @default(cuid())
+  courtId   String
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String
+  court     Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([courtId, startsAt, endsAt])
 }
 
 model OutboxEvent {

@@ -10,6 +10,7 @@ const schema = z.object({
   BREVO_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().email().optional().default('no-reply@rallycourt.local'),
   EMAIL_FROM_NAME: z.string().optional().default('Rally Court'),
+  ADMIN_NOTIFICATION_EMAIL: z.string().email().default('ronsynt@yahoo.com'),
   STRIPE_SECRET_KEY: z.string().optional().default(''),
   PAYMONGO_SECRET_KEY: z.string().optional().default(''),
   PAYPAL_CLIENT_ID: z.string().optional().default(''),

@@ -35,6 +35,14 @@
 - [x] API-owned 80 mm printable POS receipt
 - [x] Empty sales cart support with checkout blocked until an item is selected
 - [x] Vite host validation for Cloudflare and ngrok development tunnels
+- [x] Resumable pending and failed sale payments with inventory-safe retry
+- [x] Database-synchronized report metrics
+- [x] Role-aware court reservation experience with court imagery, amenities, schedule, and server pricing
+- [x] Promotion validity, weekly court hours, and exceptional closure management
+- [x] Fifty-percent reservation deposit through the reusable demo checkout
+- [x] Printable reservation acknowledgment and backend reservation email templates
+- [x] Reservation/admin notification feed with page navigation
+- [x] Four-minute session warning with countdown and progress bar; automatic logout at five minutes
 
 ## Known constraint
 

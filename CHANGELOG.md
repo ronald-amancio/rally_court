@@ -8,6 +8,11 @@
 - Added an API-side 80 mm receipt template with browser/POS printing.
 - Allowed the final sale item to be removed while preventing empty-cart checkout.
 - Allowed official ngrok and Cloudflare development-tunnel host suffixes in Vite.
+- Added resumable pending/failed checkout and transactional inventory reacquisition.
+- Replaced report placeholders with live PostgreSQL metrics.
+- Added role-aware reservations, rich court selection, promotions, operating hours, closures, and a 50% deposit.
+- Added printable reservation acknowledgments and customer/admin reservation emails.
+- Added destination-aware notifications and a visual session-expiry progress bar.
 
 ## 2026-12-01
 

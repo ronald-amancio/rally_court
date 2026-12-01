@@ -10,6 +10,8 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "db:generate": "pnpm --filter @rally-court/api prisma:generate",
-    "db:migrate": "pnpm --filter @rally-court/api prisma:migrate"
+    "db:migrate": "pnpm --filter @rally-court/api prisma:migrate",
+    "db:push": "pnpm --filter @rally-court/api prisma:push"
   }
 }
+

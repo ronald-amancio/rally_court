@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01 - Database command repair
+
+- Added the root `db:push` command and API `prisma:push` script so `corepack pnpm db:push` synchronizes PostgreSQL with the Prisma schema.
+
 ## 2026-12-01 - Reservation scheduler and synchronized dashboard
 
 - Fixed Customer Profiles so Customer-role accounts appear before completing optional profile information.

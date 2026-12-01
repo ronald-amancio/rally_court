@@ -2,6 +2,15 @@
 
 ## 2026-12-01
 
+- Replaced the hard-coded sidebar account with the authenticated session user.
+- Replaced fragile cropped branding with a scalable Rally Court logo component.
+- Added safe local demo checkout screens for GCash, Stripe/Card, PayPal, and bank transfer.
+- Added an API-side 80 mm receipt template with browser/POS printing.
+- Allowed the final sale item to be removed while preventing empty-cart checkout.
+- Allowed official ngrok and Cloudflare development-tunnel host suffixes in Vite.
+
+## 2026-12-01
+
 - Corrected Rally Court icon rendering on authentication and sidebar branding.
 - Increased profile-photo intake to 5 MB with client-side type validation, resizing, and WebP compression.
 - Added hosted payment initialization for PayMongo GCash, Stripe/Card, and PayPal.

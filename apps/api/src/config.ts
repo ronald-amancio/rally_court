@@ -15,6 +15,7 @@ const schema = z.object({
   PAYPAL_CLIENT_ID: z.string().optional().default(''),
   PAYPAL_CLIENT_SECRET: z.string().optional().default(''),
   PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  PAYMENT_MODE: z.enum(['demo', 'live']).default('demo'),
   BANK_TRANSFER_INSTRUCTIONS: z.string().optional().default('Configure BANK_TRANSFER_INSTRUCTIONS with your bank name, account name, and account number.')
 });
 

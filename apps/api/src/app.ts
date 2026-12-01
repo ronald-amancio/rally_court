@@ -10,6 +10,7 @@ import { issueSession, readSession, revokeSession } from './auth.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { sendVerificationCode } from './email.js';
 import { createPayMongoCheckout, createPayPalCheckout, createStripeCheckout, verifyHostedPayment } from './payments.js';
+import { renderSaleReceipt } from './receipt.js';
 import { z } from 'zod';
 
 export const createApp = () => {
@@ -167,6 +168,13 @@ export const createApp = () => {
   });
 
   app.get('/api/v1/sales', async (request, response) => { if (!await requireUser(request, response)) return; const data = await prisma.sale.findMany({ include: { items: { include: { product: true } }, customer: true }, orderBy: { createdAt: 'desc' } }); return response.json({ data }); });
+  app.post('/api/v1/sales/:saleId/demo-payment', async (request,response)=>{
+    const session=await requireUser(request,response);if(!session)return;if(config.PAYMENT_MODE!=='demo')return response.status(404).json({error:{code:'NOT_FOUND',message:'Resource not found.'}});
+    const saleId=String(request.params.saleId??'');const payment=await prisma.payment.findFirst({where:{saleId,status:'PENDING'},orderBy:{createdAt:'desc'}});if(!payment)return response.status(409).json({error:{code:'PAYMENT_NOT_PENDING',message:'This demo payment is no longer pending.'}});
+    const completed=await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{status:'SUCCEEDED',providerReference:payment.providerReference??`DEMO-${Date.now()}`}});const sale=await tx.sale.update({where:{id:saleId},data:{status:'COMPLETED'}});await tx.auditLog.create({data:{actorId:session.user.id,action:'DEMO_PAYMENT_COMPLETED',entityType:'Sale',entityId:saleId,metadata:{provider:payment.provider}}});return sale;});
+    return response.json({data:completed,payment:{status:'SUCCEEDED'},receiptUrl:`/api/v1/sales/${encodeURIComponent(saleId)}/receipt`});
+  });
+  app.get('/api/v1/sales/:saleId/receipt',async(request,response)=>{if(!await requireUser(request,response))return;const saleId=String(request.params.saleId??'');const sale=await prisma.sale.findUnique({where:{id:saleId},include:{items:{include:{product:true}},payments:true}});if(!sale)return response.status(404).send('Receipt not found.');if(sale.status!=='COMPLETED')return response.status(409).send('A receipt is available after successful payment.');response.type('html').send(renderSaleReceipt(sale));});
   app.post('/api/v1/sales/:saleId/verify-payment', async (request,response)=>{
     const session=await requireUser(request,response);if(!session)return;
     const saleId=String(request.params.saleId??'');if(!saleId)return response.status(400).json({error:{code:'SALE_REQUIRED',message:'Sale ID is required.'}});
@@ -204,7 +212,12 @@ export const createApp = () => {
         await tx.auditLog.create({ data: { actorId: session.user.id, action: isCash ? 'SALE_COMPLETED' : 'SALE_AWAITING_PAYMENT', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length, paymentMethod: parsed.data.paymentMethod } } });
         return created;
       }, { isolationLevel: 'Serializable' });
-      if (parsed.data.paymentMethod === 'Cash') return response.status(201).json({ data: sale });
+      if (parsed.data.paymentMethod === 'Cash') return response.status(201).json({ data: sale, receiptUrl: `/api/v1/sales/${encodeURIComponent(sale.id)}/receipt` });
+      if (config.PAYMENT_MODE === 'demo') {
+        const reference=`DEMO-${parsed.data.paymentMethod.replace(/\W/g,'').toUpperCase()}-${Date.now()}`;
+        await prisma.payment.create({data:{saleId:sale.id,provider:`DEMO_${parsed.data.paymentMethod.toUpperCase().replace(/\W/g,'_')}`,providerReference:reference,idempotencyKey:`sale:${sale.id}:demo`,amountMinor:sale.totalMinor,status:'PENDING',metadata:{invoiceNumber:sale.invoiceNumber,demo:true}}});
+        return response.status(201).json({data:sale,payment:{status:'PENDING',demo:true,saleId:sale.id,provider:parsed.data.paymentMethod,reference,amountMinor:sale.totalMinor}});
+      }
       if (parsed.data.paymentMethod === 'Bank Transfer') {
         await prisma.payment.create({ data: { saleId: sale.id, provider: 'BANK_TRANSFER', idempotencyKey: `sale:${sale.id}:bank`, amountMinor: sale.totalMinor, status: 'PENDING', metadata: { invoiceNumber: sale.invoiceNumber } } });
         return response.status(201).json({ data: sale, payment: { status: 'PENDING', reference: sale.invoiceNumber, instructions: config.BANK_TRANSFER_INSTRUCTIONS } });
@@ -237,4 +250,3 @@ export const createApp = () => {
   app.use(onError);
   return app;
 };
-

@@ -30,6 +30,11 @@
 - [x] User self-profile editing with photo, phone, address, biography, and birth date
 - [x] Rally Court visual assets applied to authentication, reservations, sales, and courts
 - [x] Five-megabyte profile-photo intake with browser-side validation, resizing, and WebP compression
+- [x] Authenticated shell identity loaded from the active database session
+- [x] Provider-styled demo checkout for GCash, Stripe/Card, PayPal, and bank transfer
+- [x] API-owned 80 mm printable POS receipt
+- [x] Empty sales cart support with checkout blocked until an item is selected
+- [x] Vite host validation for Cloudflare and ngrok development tunnels
 
 ## Known constraint
 

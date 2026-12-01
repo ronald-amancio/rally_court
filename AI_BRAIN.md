@@ -51,8 +51,8 @@ Authenticated, PostgreSQL-backed create and list workflows for customers, users/
 
 ## Development login and mobile testing
 
-- Until the authentication API is implemented, any non-empty email and password can enter the development UI.
-- Use `admin@rallycourt.local` / `RallyCourt!123` as the consistent temporary admin credential.
+- Authentication is database-backed. The shell identity must always come from `GET /api/v1/auth/me`; no hard-coded account name or email may appear.
+- Use `admin@rallycourt.local` / `RallyCourt!123` only for the seeded administrator.
 - Vite permits Cloudflare Quick Tunnel subdomains only; host validation remains enabled for other domains.
 - Authentication pages use a compact mobile card capped at 340px, retain 44px touch targets, and tighten further on screens below 380px wide or 700px tall.
 
@@ -66,6 +66,8 @@ Brevo invitation/verification delivery, granular server-enforced RBAC, edit/dele
 - Customer and user identities open a responsive profile card with contact, activity, role, status, and QR identity data.
 - The responsive header includes an unread notification badge and an icon-only theme switch.
 - The sales screen is a multi-line POS grid. Cash completes immediately; GCash uses PayMongo hosted checkout; Stripe/Card uses Stripe Checkout; PayPal uses Orders checkout; bank transfer remains pending with configured instructions. Electronic payments stay pending until server-side provider verification succeeds.
+- Local development defaults to `PAYMENT_MODE=demo`, which displays provider-specific simulated checkout without charging money. Production must use `PAYMENT_MODE=live`.
+- Completed sales expose an API-rendered, escaped 80 mm receipt suitable for the browser print dialog and installed POS printers.
 - New sales begin with an empty product selector; inventory products are never silently preselected.
 - Authentication uses the Rally Court app icon. Reservation, sales-cart, and court-management imagery use the approved branded assets.
 - Registration requires password confirmation and six-digit email verification. Verification codes are hashed, expire after 15 minutes, and lock after five failed attempts.

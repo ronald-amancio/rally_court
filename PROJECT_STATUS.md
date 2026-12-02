@@ -1,5 +1,12 @@
 # Project Status
 
+## December 3, 2026 update
+
+- New Product uses a responsive desktop landscape layout.
+- Past/consumed reservation mutation is blocked at API level.
+- Multiple reservation products are supported through `ReservationItem` records and shown in booking details/receipts.
+- Post-deposit extras follow the separate POS-sale policy to avoid changing an existing payment obligation.
+
 ## v0.1.0 foundation
 
 - [x] Barcode and QR product labels with product imagery

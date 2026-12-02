@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 - Responsive product entry and reservation lifecycle protection
+
+- Changed the New Product dialog to a wide two-column landscape form on desktop and a single-column responsive form on smaller screens.
+- Added API-side lifecycle protection that rejects changes and payment actions for past, consumed, cancelled, refunded, or expired reservations.
+- Reservation list responses now expose `locked` and `displayStatus` (`CONSUMED` for ended bookings) for consistent UI handling.
+- Confirmed the reservation form supports multiple snack/drink products in one booking; each selected product is persisted as a separate reservation item and displayed in the reservation grid and receipt.
+- Adopted an audit-safe POS rule: once a reservation has received payment, additional counter purchases should be a separate sale instead of rewriting the original reservation amount or deposit.
+
 ## 2026-12-02 - Product labels and reservation pre-orders
 
 - Added unique product barcodes, product images, and printable QR inventory labels.

@@ -1,5 +1,12 @@
 # Rally Court AI Brain
 
+## Reservation lifecycle and add-on policy (December 3, 2026)
+
+- A reservation becomes immutable when its end time has passed or it is completed/consumed, cancelled, refunded, or expired. Enforce this in the API even when the UI hides actions.
+- Reservation creation may contain multiple `ReservationItem` rows. Product quantity, unit price, and line total are snapshotted so later catalog price changes do not alter the booking.
+- A paid deposit is an accounting record and must never be silently recalculated. Products requested after deposit/payment are processed as a separate POS sale (optionally referencing the reservation in a future enhancement), preserving both receipts and the payment audit trail.
+- Products attached before the initial reservation payment are part of the reservation total. Inventory is committed when the reservation becomes fully paid.
+
 ## Purpose
 
 Build a production-grade court reservation platform using the supplied Rally Court/SportHub screenshots as the visual reference. Replace legacy branding with Rally Court.

@@ -1,5 +1,11 @@
 # Rally Court AI Brain
 
+## Reservation product selection UX
+
+- Reservation add-ons use a grid plus an `Add item` picker instead of rendering the entire inventory in the booking form.
+- Search covers product name, category, SKU, barcode, and description. The picker shows product imagery, pricing, stock, barcode/SKU, and QR identity before selection.
+- Only selected products appear in the reservation grid. Quantity changes immediately recalculate line totals, add-on totals, reservation totals, and the required deposit.
+
 ## Reservation lifecycle and add-on policy (December 3, 2026)
 
 - A reservation becomes immutable when its end time has passed or it is completed/consumed, cancelled, refunded, or expired. Enforce this in the API even when the UI hides actions.

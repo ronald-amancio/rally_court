@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03 - Searchable reservation product picker
+
+- Replaced the always-visible reservation product cards with an Add Item workflow and compact item grid.
+- Added product search by name, category, SKU, barcode, and description.
+- Product search results show the image, full details, price, available stock, barcode/SKU, and an in-app generated QR code.
+- Added selected-item quantity editing, line totals, removal, and responsive mobile layouts.
+
 ## 2026-12-03 - Responsive product entry and reservation lifecycle protection
 
 - Changed the New Product dialog to a wide two-column landscape form on desktop and a single-column responsive form on smaller screens.

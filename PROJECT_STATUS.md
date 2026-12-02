@@ -1,5 +1,11 @@
 # Project Status
 
+## December 3, 2026 - Reservation product picker
+
+- Searchable Add Item popup implemented for reservation products.
+- Reservation product grid implemented with images, barcode/SKU, price, stock, quantity, totals, and removal.
+- Responsive desktop and mobile layouts included.
+
 ## December 3, 2026 update
 
 - New Product uses a responsive desktop landscape layout.

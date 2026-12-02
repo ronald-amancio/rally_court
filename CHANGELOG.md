@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 - Session, POS, court search, and Brevo repairs
+
+- Corrected the four-minute inactivity warning and five-minute automatic logout lifecycle.
+- Restricted the sidebar Logout hit target to the visible Logout control.
+- Standardized operational grid timestamps to long Asia/Manila date and time values.
+- Added POS cash tendering, change calculation, cash payment records, automatic printable receipts, and printer-driver cash-drawer signaling.
+- Added searchable court selection and starter courts when a new database has no court records.
+- Added Brevo SMTP delivery support alongside the Brevo HTTPS API key integration.
+
 ## 2026-12-01 - Backend report center and invitation onboarding
 
 - Added backend-owned Sales, Inventory, and Users report templates with report-specific dynamic parameters and live PostgreSQL results.

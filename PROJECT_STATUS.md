@@ -2,6 +2,11 @@
 
 ## v0.1.0 foundation
 
+- [x] Four-minute session warning and five-minute inactivity logout
+- [x] Searchable reservation court selector with starter court catalog
+- [x] Brevo API and Brevo SMTP email delivery
+- [x] Cash POS tender, change, receipt, and printer-driven drawer workflow
+
 - [x] TypeScript monorepo definition
 - [x] Responsive React shell based on supplied dashboard screenshots
 - [x] Express API with secure defaults, validation, error handling, and health/version routes

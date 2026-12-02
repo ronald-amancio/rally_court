@@ -6,6 +6,11 @@ Build a production-grade court reservation platform using the supplied Rally Cou
 
 ## Non-negotiable decisions
 
+- Session inactivity is enforced client-side at four minutes warning and five minutes logout; server sessions remain revocable.
+- Email delivery accepts either Brevo HTTPS API credentials or Brevo SMTP relay credentials and remains API-side only.
+- Browser cash sales calculate tender/change server-side and open an auto-print receipt; a physical drawer is triggered by the configured POS printer driver.
+- Court selection is searchable and a fresh empty database receives a safe starter court catalog.
+
 - PostgreSQL is the source of truth. Redis is never authoritative.
 - Money is stored in integer minor units (centavos).
 - The server calculates price, discounts, roles, and payment status.

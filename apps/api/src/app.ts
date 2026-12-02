@@ -189,7 +189,7 @@ export const createApp = () => {
     return response.status(201).json({data:{id:invitation.id,email:invitation.email,role:invitation.roleName,expiresAt:invitation.expiresAt},emailSent,message:emailSent?'Invitation email sent.':'Invitation created, but email delivery is not configured.',...(config.NODE_ENV==='development'&&!emailSent?{developmentInvitationUrl:invitationUrl}:{})});
   });
 
-  app.get('/api/v1/courts', async (request, response) => { if (!await requireUser(request, response)) return; const courts=await prisma.court.findMany({ include:{availability:true,closures:{where:{endsAt:{gte:new Date()}},orderBy:{startsAt:'asc'}}}, orderBy: { name: 'asc' } });return response.json({data:courts.map(court=>({...court,availability:court.availability.length?court.availability:Array.from({length:7},(_,dayOfWeek)=>({id:`default-${court.id}-${dayOfWeek}`,courtId:court.id,dayOfWeek,openTime:'09:00',closeTime:'21:00',active:true}))}))}); });
+  app.get('/api/v1/courts', async (request, response) => { if (!await requireUser(request, response)) return; if(await prisma.court.count()===0)await prisma.court.createMany({data:[{name:'Pickleball Court',type:'PICKLEBALL',baseRateMinor:50000,status:'AVAILABLE',description:'Competition-ready pickleball court.',location:'Rally Court SportsHub',amenities:['LED lighting','Equipment rental','Seating']},{name:'Badminton Court',type:'BADMINTON',baseRateMinor:45000,status:'AVAILABLE',description:'Indoor badminton court with tournament markings.',location:'Rally Court SportsHub',amenities:['Indoor court','LED lighting','Changing room']},{name:'Tennis Court',type:'TENNIS',baseRateMinor:70000,status:'AVAILABLE',description:'Full-size tennis court for singles and doubles.',location:'Rally Court SportsHub',amenities:['Night lighting','Ball rental','Spectator seating']},{name:'Basketball Court',type:'BASKETBALL',baseRateMinor:90000,status:'AVAILABLE',description:'Regulation basketball court for teams and training.',location:'Rally Court SportsHub',amenities:['Scoreboard','Team benches','Changing room']}]}); const courts=await prisma.court.findMany({ include:{availability:true,closures:{where:{endsAt:{gte:new Date()}},orderBy:{startsAt:'asc'}}}, orderBy: { name: 'asc' } });return response.json({data:courts.map(court=>({...court,availability:court.availability.length?court.availability:Array.from({length:7},(_,dayOfWeek)=>({id:`default-${court.id}-${dayOfWeek}`,courtId:court.id,dayOfWeek,openTime:'09:00',closeTime:'21:00',active:true}))}))}); });
   const courtSchema = z.object({ name: z.string().trim().min(2), type: z.enum(['PICKLEBALL','BADMINTON','TENNIS','BASKETBALL']), hourlyRate: money, status: z.enum(['AVAILABLE','MAINTENANCE','INACTIVE']).default('AVAILABLE'),description:z.string().trim().optional().default(''),location:z.string().trim().optional().default(''),imageUrl:z.union([z.string().url(),z.literal('')]).optional().default(''),amenities:z.string().optional().default('') });
   app.post('/api/v1/courts', async (request, response) => {
     const session = await requireRoles(request, response, [...ADMIN_ROLES, 'Court Manager']); if (!session) return;
@@ -275,7 +275,8 @@ export const createApp = () => {
   const saleSchema = z.object({
     customerEmail: z.union([z.string().email(), z.literal('')]).default(''),
     items: z.array(z.object({ productId: z.string().min(1), quantity: z.coerce.number().int().positive().max(999) })).min(1).max(50),
-    paymentMethod: z.enum(['Cash', 'GCash', 'Stripe', 'Card', 'PayPal', 'Bank Transfer'])
+    paymentMethod: z.enum(['Cash', 'GCash', 'Stripe', 'Card', 'PayPal', 'Bank Transfer']),
+    cashReceived: money.optional()
   });
   app.post('/api/v1/sales', async (request, response) => {
     const session = await requireUser(request, response); if (!session) return; const parsed = saleSchema.safeParse(request.body); if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_SALE', message: 'Add at least one valid product and payment method.' } });
@@ -296,11 +297,13 @@ export const createApp = () => {
         const lines = requestedItems.map(item => { const product = productById.get(item.productId)!; return { productId: product.id, quantity: item.quantity, unitPriceMinor: product.priceMinor, lineTotalMinor: product.priceMinor * item.quantity }; });
         const totalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
         const isCash = parsed.data.paymentMethod === 'Cash';
+        const cashReceivedMinor=parsed.data.cashReceived??0;if(isCash&&cashReceivedMinor<totalMinor)throw new Error('INSUFFICIENT_CASH');
         const created = await tx.sale.create({ data: { invoiceNumber: `INV-${Date.now()}`, customerId: customer?.id, customerName: customer?.displayName, paymentMethod: parsed.data.paymentMethod, totalMinor, status: isCash ? 'COMPLETED' : 'PENDING_PAYMENT', items: { create: lines } } });
-        await tx.auditLog.create({ data: { actorId: session.user.id, action: isCash ? 'SALE_COMPLETED' : 'SALE_AWAITING_PAYMENT', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length, paymentMethod: parsed.data.paymentMethod } } });
+        if(isCash)await tx.payment.create({data:{saleId:created.id,provider:'CASH',providerReference:`CASH-${created.invoiceNumber}`,idempotencyKey:`sale:${created.id}:cash`,amountMinor:totalMinor,status:'SUCCEEDED',metadata:{cashReceivedMinor,changeMinor:cashReceivedMinor-totalMinor,cashDrawer:true}}});
+        await tx.auditLog.create({ data: { actorId: session.user.id, action: isCash ? 'SALE_COMPLETED' : 'SALE_AWAITING_PAYMENT', entityType: 'Sale', entityId: created.id, metadata: { totalMinor, itemCount: lines.length, paymentMethod: parsed.data.paymentMethod,cashReceivedMinor:isCash?cashReceivedMinor:undefined,changeMinor:isCash?cashReceivedMinor-totalMinor:undefined } } });
         return created;
       }, { isolationLevel: 'Serializable' });
-      if (parsed.data.paymentMethod === 'Cash') return response.status(201).json({ data: sale, receiptUrl: `/api/v1/sales/${encodeURIComponent(sale.id)}/receipt` });
+      if (parsed.data.paymentMethod === 'Cash') return response.status(201).json({ data: sale,cashDrawer:true,cashReceivedMinor:parsed.data.cashReceived,changeMinor:(parsed.data.cashReceived??0)-sale.totalMinor, receiptUrl: `/api/v1/sales/${encodeURIComponent(sale.id)}/receipt?autoprint=1` });
       if (config.PAYMENT_MODE === 'demo') {
         const reference=`DEMO-${parsed.data.paymentMethod.replace(/\W/g,'').toUpperCase()}-${Date.now()}`;
         await prisma.payment.create({data:{saleId:sale.id,provider:`DEMO_${parsed.data.paymentMethod.toUpperCase().replace(/\W/g,'_')}`,providerReference:reference,idempotencyKey:`sale:${sale.id}:demo`,amountMinor:sale.totalMinor,status:'PENDING',metadata:{invoiceNumber:sale.invoiceNumber,demo:true}}});
@@ -325,7 +328,7 @@ export const createApp = () => {
         return response.status(503).json({ error: { code: 'PAYMENT_PROVIDER_UNAVAILABLE', message: providerError instanceof Error ? providerError.message : 'Unable to initialize payment.' } });
       }
     } catch (error) {
-      const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for one or more products.' : 'One or more selected products were not found.';
+      const message = error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'There is not enough stock for one or more products.' : error instanceof Error&&error.message==='INSUFFICIENT_CASH'?'Cash received must be equal to or greater than the sale total.':'One or more selected products were not found.';
       return response.status(409).json({ error: { code: 'SALE_REJECTED', message } });
     }
   });

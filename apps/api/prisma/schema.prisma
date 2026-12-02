@@ -195,6 +195,7 @@ model Product {
   name           String
   category       String
   sku            String        @unique
+  barcode        String?       @unique
   priceMinor     Int
   costPriceMinor Int           @default(0)
   stockQuantity  Int           @default(0)
@@ -203,6 +204,7 @@ model Product {
   description    String?
   imageUrl       String?
   saleItems      SaleItem[]
+  reservationItems ReservationItem[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   @@index([status, category])
@@ -249,13 +251,30 @@ model Reservation {
   totalMinor       Int
   currency         String            @default("PHP")
   holdExpiresAt    DateTime?
+  stockCommittedAt DateTime?
   user             User              @relation(fields: [userId], references: [id])
   court            Court             @relation(fields: [courtId], references: [id])
   payments         Payment[]
+  items            ReservationItem[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   @@index([courtId, startsAt, endsAt])
   @@index([userId, status])
+}
+
+model ReservationItem {
+  id             String      @id @default(cuid())
+  reservationId  String
+  productId      String
+  quantity       Int
+  unitPriceMinor Int
+  lineTotalMinor Int
+  preparedAt     DateTime?
+  releasedAt     DateTime?
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  product        Product     @relation(fields: [productId], references: [id])
+  @@index([reservationId])
+  @@index([productId])
 }
 
 model Payment {

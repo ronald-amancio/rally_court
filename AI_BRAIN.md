@@ -6,6 +6,11 @@ Build a production-grade court reservation platform using the supplied Rally Cou
 
 ## Non-negotiable decisions
 
+- A reservation may contain product add-ons; the server owns pricing, stock validation, payment totals, and inventory commitment.
+- Reservation deposits confirm the booking but add-on release requires the reservation to be fully paid.
+- Customers can resume a pending deposit or initiate a balance payment from their reservation grid.
+- Product barcode and QR label values are unique operational identifiers; product images reduce POS selection errors.
+
 - Session inactivity is enforced client-side at four minutes warning and five minutes logout; server sessions remain revocable.
 - Email delivery accepts either Brevo HTTPS API credentials or Brevo SMTP relay credentials and remains API-side only.
 - Browser cash sales calculate tender/change server-side and open an auto-print receipt; a physical drawer is triggered by the configured POS printer driver.

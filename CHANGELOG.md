@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 - Product labels and reservation pre-orders
+
+- Added unique product barcodes, product images, and printable QR inventory labels.
+- Added product imagery and barcode/SKU identification to the POS selector.
+- Added optional snacks and drinks to court reservations with stock validation and line-item pricing.
+- Added resumable reservation deposits, remaining-balance payments, and clear paid/balance values for customers and cashiers.
+- Upgraded reservation receipts into scannable claim tickets with add-ons and full-payment release guidance.
+
 ## 2026-12-02 - Session, POS, court search, and Brevo repairs
 
 - Corrected the four-minute inactivity warning and five-minute automatic logout lifecycle.

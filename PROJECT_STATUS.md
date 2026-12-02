@@ -2,6 +2,11 @@
 
 ## v0.1.0 foundation
 
+- [x] Barcode and QR product labels with product imagery
+- [x] Reservation product pre-orders and cashier preparation visibility
+- [x] Resumable deposit and balance payment actions
+- [x] Scannable reservation claim ticket with full-payment validation
+
 - [x] Four-minute session warning and five-minute inactivity logout
 - [x] Searchable reservation court selector with starter court catalog
 - [x] Brevo API and Brevo SMTP email delivery

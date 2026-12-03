@@ -1,5 +1,12 @@
 # Rally Court AI Brain
 
+## Multi-court reservation pricing
+
+- A single reservation checkout may contain one or more `ReservationCourt` lines. The legacy `Reservation.courtId` remains the primary court for backward compatibility.
+- Each court line snapshots its hourly rate and calculated line total. Selecting the same court again toggles/removes it; it must never accumulate duplicate charges.
+- Court subtotal is the sum of selected-court lines for the chosen duration. Promotions apply to court charges, then product add-ons are added. The deposit is 50% of the final total.
+- Availability, closure, and overlap checks must pass for every selected court before the grouped reservation is created.
+
 ## Reservation product selection UX
 
 - Reservation add-ons use a grid plus an `Add item` picker instead of rendering the entire inventory in the booking form.

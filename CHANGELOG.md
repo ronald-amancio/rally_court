@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 - Multi-court reservation checkout
+
+- Added multiple-court selection to one reservation checkout with toggle and remove controls.
+- Added a selected-court grid showing hourly rate, duration, and calculated line total.
+- Added a clear total breakdown for courts, promotion discount, products, final total, and 50% deposit.
+- Added `ReservationCourt` records so every selected court is independently validated for hours, closures, and booking conflicts.
+- Updated reservation lists, scheduler data, confirmation email court names, and printable receipts for grouped courts.
+
 ## 2026-12-03 - Searchable reservation product picker
 
 - Replaced the always-visible reservation product cards with an Add Item workflow and compact item grid.

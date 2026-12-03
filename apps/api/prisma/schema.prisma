@@ -184,6 +184,7 @@ model Court {
   amenities           String[]
   imageUrl             String?
   reservations        Reservation[]
+  reservationCourts   ReservationCourt[]
   availability        CourtAvailability[]
   closures            CourtClosure[]
   createdAt           DateTime    @default(now())
@@ -256,10 +257,24 @@ model Reservation {
   court            Court             @relation(fields: [courtId], references: [id])
   payments         Payment[]
   items            ReservationItem[]
+  courts           ReservationCourt[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   @@index([courtId, startsAt, endsAt])
   @@index([userId, status])
+}
+
+model ReservationCourt {
+  id             String      @id @default(cuid())
+  reservationId  String
+  courtId        String
+  unitRateMinor  Int
+  lineTotalMinor Int
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  court          Court       @relation(fields: [courtId], references: [id])
+  createdAt      DateTime    @default(now())
+  @@unique([reservationId, courtId])
+  @@index([courtId, reservationId])
 }
 
 model ReservationItem {

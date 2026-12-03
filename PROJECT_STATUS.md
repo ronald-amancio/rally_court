@@ -1,5 +1,12 @@
 # Project Status
 
+## December 3, 2026 - Multi-court reservations
+
+- Multiple courts can be selected and removed in one reservation.
+- Court pricing grid and transparent checkout breakdown implemented.
+- Backend grouped-court persistence and per-court conflict validation implemented.
+- Calendar, reservation list, email, and receipt flows updated for multiple courts.
+
 ## December 3, 2026 - Reservation product picker
 
 - Searchable Add Item popup implemented for reservation products.

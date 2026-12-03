@@ -1,5 +1,9 @@
 # Project Status
 
+## December 3, 2026 - Past reservation date protection
+
+- Past-date reservation validation is enforced in the scheduler, reservation form, and API.
+
 ## December 3, 2026 - Administrator holiday controls
 
 - Automatic holidays now default to Open rather than closing reservations automatically.

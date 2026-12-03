@@ -188,3 +188,9 @@
 - Denser desktop sizing so 100% browser zoom matches the approved 90% reference layout.
 - Allowed Cloudflare Quick Tunnel hostnames for mobile responsive-layout testing without disabling Vite host validation globally.
 
+## 2026-12-03 - Standalone deployment repositories
+
+- Published independent React/Vite and Express/Prisma repositories for Vercel and Render.
+- Added production proxy, runtime, environment, database, email, and deployment documentation.
+- Preserved the original monorepo as the integration and history source.
+

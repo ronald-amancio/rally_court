@@ -1,5 +1,15 @@
 # Rally Court AI Brain
 
+## Global holiday rules
+
+- `GlobalSetting` is the single source of truth for the deployment country, optional ISO subdivision/state code, and IANA timezone.
+- `Holiday` stores imported and manual dates, localized and English names, holiday types, origin, active state, and whether bookings are closed.
+- Holiday data is synchronized from Nager.Date for the previous, current, and next year. The API stores the results; normal calendar loading uses PostgreSQL rather than calling the provider each time.
+- The reservation calendar receives holidays from `/api/v1/reservations/calendar` and visually distinguishes public/special holidays from bookings and fully reserved dates.
+- Reservation creation converts the requested start time into the configured timezone and rejects a date when an active `closed` holiday exists.
+- Administrators and Court Managers configure this under Settings > Holidays & timezone. Use two-letter ISO country codes, optional subdivision codes, and IANA timezone names such as `Asia/Manila`.
+- Manual company closure dates use source `MANUAL`; synchronized records use source `NAGER_DATE`.
+
 ## Multi-court reservation pricing
 
 - A single reservation checkout may contain one or more `ReservationCourt` lines. The legacy `Reservation.courtId` remains the primary court for backward compatibility.

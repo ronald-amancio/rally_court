@@ -2,6 +2,7 @@
 
 ## 2026-12-03 - Past reservation date protection
 
+- Replaced the scheduler's full-width warning with a responsive floating notification bubble that can be dismissed and automatically closes after five seconds.
 - Past calendar days are visibly disabled and show a warning instead of opening the reservation form.
 - The reservation form prevents past start times, displays an inline explanation, and disables Continue to deposit.
 - The API rejects past reservation timestamps so the rule cannot be bypassed from the client.

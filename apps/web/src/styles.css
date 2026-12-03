@@ -77,4 +77,7 @@ main{padding:40px;min-width:0}header{display:flex;align-items:center;gap:16px;ma
 @media(max-width:760px){.selected-court-header{display:none}.selected-court-row{grid-template-columns:1fr 40px}.selected-court-row>div,.selected-court-row>span,.selected-court-row>strong{grid-column:1;text-align:left}.selected-court-row>.remove-line{grid-column:2;grid-row:1}.selected-courts-heading{align-items:flex-start;flex-direction:column;gap:4px}}
 .create-modal[aria-label='New Product']{width:min(960px,calc(100vw - 40px));padding:30px 34px}.create-modal[aria-label='New Product'] form{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}.create-modal[aria-label='New Product'] .form-error,.create-modal[aria-label='New Product'] .modal-actions{grid-column:1/-1}.create-modal[aria-label='New Product'] .modal-actions{margin-top:4px}
 @media(max-width:700px){.create-modal[aria-label='New Product']{width:min(460px,100%);padding:24px 18px}.create-modal[aria-label='New Product'] form{grid-template-columns:1fr}.create-modal[aria-label='New Product'] .form-error,.create-modal[aria-label='New Product'] .modal-actions{grid-column:auto}}
+.calendar-warning,.reservation-date-warning{margin:12px 0;padding:12px 14px;border:1px solid #ef4444;border-radius:10px;background:#fff1f2;color:#b42318;font-weight:700}
+.calendar-grid>button.past-date{opacity:.45;cursor:not-allowed;filter:grayscale(.45)}
+.calendar-grid>button.past-date:hover{transform:none;box-shadow:none}
 

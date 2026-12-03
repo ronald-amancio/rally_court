@@ -1,5 +1,13 @@
 # Project Status
 
+## December 3, 2026 - Global holiday calendar
+
+- Country, optional subdivision/state, and IANA timezone are persisted in the API database.
+- Automatic holiday sync covers the previous, current, and next year and stores regular/special holiday records.
+- Holidays appear in the reservation calendar and closed holidays cannot be booked.
+- Admin/Court Manager Settings includes a responsive holiday and timezone screen.
+- Deployment step: run `corepack pnpm db:generate` and `corepack pnpm db:push`, then restart API and web processes.
+
 ## December 3, 2026 - Multi-court reservations
 
 - Multiple courts can be selected and removed in one reservation.

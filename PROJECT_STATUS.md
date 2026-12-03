@@ -121,3 +121,10 @@
 
 The execution workspace cannot write directly to `E:\Projects\Other\RallyCourt`. GitHub is the authoritative copy; clone it into that path locally.
 
+## December 3, 2026 - Deployment repository separation
+
+- Published standalone `rally-court-web` and `rally-court-api` repositories while preserving this monorepo.
+- Added Vercel SPA/API proxy configuration to the web repository.
+- Added Render Blueprint, injected-port support, Neon PostgreSQL guidance, and Brevo HTTPS API guidance to the API repository.
+- Both standalone projects pass type checking, their no-test suites, and production builds.
+

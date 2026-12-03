@@ -1,5 +1,14 @@
 # Rally Court AI Brain
 
+## Administrator-managed holiday operations
+
+- Imported holidays are informational calendar labels and default to Open; a provider record must not close bookings by itself.
+- `Holiday.classification` supports `PUBLIC_HOLIDAY`, `REGULAR_HOLIDAY`, `SPECIAL_NON_WORKING`, `SPECIAL_WORKING`, and `OBSERVANCE`.
+- Choosing `REGULAR_HOLIDAY` in Settings suggests Closed, but the administrator can immediately reopen it.
+- `Holiday.adminManaged` protects the administrator's classification and Open/Closed choice from later provider synchronization.
+- Only an active holiday with `closed = true` blocks reservation creation.
+- Open holidays can use date-valid promotions configured under Settings > Promotions.
+
 ## Global holiday rules
 
 - `GlobalSetting` is the single source of truth for the deployment country, optional ISO subdivision/state code, and IANA timezone.

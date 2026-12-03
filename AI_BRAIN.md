@@ -1,5 +1,14 @@
 # Rally Court AI Brain
 
+## Account credit, unconsumed refunds, and loyalty points
+
+- A confirmed reservation that ended at least 24 hours ago is eligible for automatic account credit only when it was not checked in or completed. Released products and consumed reservations are excluded.
+- Successful payments from an eligible unconsumed reservation are moved to the customer's stored `creditBalanceMinor`; the reservation becomes `REFUNDED`, its payments become `REFUNDED`, and committed but unreleased product stock is restored.
+- `AccountCreditTransaction` is the immutable ledger for credits and spending. Account credit can fund reservation deposits and customer-linked POS sales.
+- Loyalty points use one point per PHP 100 of confirmed reservation or completed customer-linked sale, with a minimum of one point. `LoyaltyPointTransaction` prevents duplicate awards and provides the administrator audit trail.
+- Only Super Administrators and Administrators may access the Point System leaderboard. Customers receive upcoming-reservation and credit notifications but do not see internal point totals.
+- Past-date calendar warnings are anchored above the exact date cell that triggered them and automatically disappear after five seconds.
+
 ## Past reservation date invariant
 
 - A new reservation start time must be strictly later than the server's current time. Past calendar days remain visible for history, but cannot initiate a new booking.

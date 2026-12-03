@@ -178,3 +178,11 @@ Brevo invitation delivery, edit/delete workflows, payment adapters, reservation 
 - `pnpm db:generate`
 - `pnpm db:migrate`
 
+## Repository separation and production topology
+
+- The original `ronald-amancio/rally_court` repository remains the historical monorepo and local integration workspace.
+- Production source is split into `ronald-amancio/rally-court-web` for React/Vite and `ronald-amancio/rally-court-api` for Express/Prisma.
+- The web application targets Vercel and keeps browser calls under same-origin `/api/v1`; `vercel.json` proxies `/api/*` to Render.
+- The API targets Render, binds Render's injected `PORT` on `0.0.0.0`, and uses Neon PostgreSQL through `DATABASE_URL`.
+- `WEB_ORIGIN` must match the final Vercel origin. Brevo delivery on Render should use `BREVO_API_KEY`; SMTP credentials remain optional.
+

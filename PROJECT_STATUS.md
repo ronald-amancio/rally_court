@@ -1,5 +1,11 @@
 # Project Status
 
+## December 3, 2026 - Pending reservation checkout release
+
+- Reservation calendar occupancy is now limited to confirmed, checked-in, or completed reservations.
+- Cancelling an unpaid deposit checkout marks its payment and reservation as cancelled so the selected court is released.
+
+
 ## December 3, 2026 - Account credit and customer point system
 
 - Added stored customer credit balances and auditable credit/refund transactions.

@@ -277,6 +277,33 @@ model ReservationCourt {
   @@index([courtId, reservationId])
 }
 
+model GlobalSetting {
+  id               String   @id @default("global")
+  countryCode      String   @default("PH")
+  subdivisionCode  String?
+  timezone         String   @default("Asia/Manila")
+  holidaySyncYear  Int?
+  updatedAt        DateTime @updatedAt
+}
+
+model Holiday {
+  id                String   @id @default(cuid())
+  externalKey       String   @unique
+  countryCode       String
+  subdivisionCode   String?
+  date              DateTime
+  localName         String
+  name              String
+  global            Boolean  @default(true)
+  holidayTypes      String[]
+  closed            Boolean  @default(true)
+  source            String   @default("NAGER_DATE")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@index([countryCode, date])
+}
+
 model ReservationItem {
   id             String      @id @default(cuid())
   reservationId  String

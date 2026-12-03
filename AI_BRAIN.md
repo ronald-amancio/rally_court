@@ -1,5 +1,12 @@
 # Rally Court AI Brain
 
+## Reservation payment holds and cancellation
+
+- `AWAITING_PAYMENT` reservations are checkout holds, not confirmed bookings, and must not appear as reserved calendar events.
+- Closing or cancelling an unpaid reservation checkout calls the cancellation endpoint, cancels pending payment records, and changes the reservation to `CANCELLED`.
+- Calendar occupancy is based on `CONFIRMED`, `CHECKED_IN`, and `COMPLETED` reservations only.
+
+
 ## Account credit, unconsumed refunds, and loyalty points
 
 - A confirmed reservation that ended at least 24 hours ago is eligible for automatic account credit only when it was not checked in or completed. Released products and consumed reservations are excluded.

@@ -1,5 +1,12 @@
 # Project Status
 
+## December 3, 2026 - Administrator holiday controls
+
+- Automatic holidays now default to Open rather than closing reservations automatically.
+- Per-holiday classification and Open/Closed controls are available to administrators and Court Managers.
+- Regular Holiday selection suggests Closed while remaining overrideable.
+- Special non-working holidays can remain open for customer bookings and holiday promotions.
+
 ## December 3, 2026 - Global holiday calendar
 
 - Country, optional subdivision/state, and IANA timezone are persisted in the API database.

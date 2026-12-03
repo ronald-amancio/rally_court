@@ -75,6 +75,8 @@ model User {
   displayName   String
   status        UserStatus   @default(PENDING_VERIFICATION)
   emailVerified DateTime?
+  creditBalanceMinor Int       @default(0)
+  loyaltyPoints Int            @default(0)
   profile       CustomerProfile?
   roles         UserRole[]
   reservations  Reservation[]
@@ -82,6 +84,8 @@ model User {
   sessions      Session[]
   passwordResetTokens PasswordResetToken[]
   emailVerificationCodes EmailVerificationCode[]
+  creditTransactions AccountCreditTransaction[]
+  pointTransactions  LoyaltyPointTransaction[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -219,6 +223,7 @@ model Sale {
   paymentMethod String
   totalMinor    Int
   status        SaleStatus @default(PENDING_PAYMENT)
+  pointsAwardedAt DateTime?
   customer      User?      @relation(fields: [customerId], references: [id])
   items         SaleItem[]
   payments      Payment[]
@@ -253,6 +258,8 @@ model Reservation {
   currency         String            @default("PHP")
   holdExpiresAt    DateTime?
   stockCommittedAt DateTime?
+  creditRefundedAt DateTime?
+  pointsAwardedAt  DateTime?
   user             User              @relation(fields: [userId], references: [id])
   court            Court             @relation(fields: [courtId], references: [id])
   payments         Payment[]
@@ -262,6 +269,34 @@ model Reservation {
   updatedAt        DateTime           @updatedAt
   @@index([courtId, startsAt, endsAt])
   @@index([userId, status])
+}
+
+model AccountCreditTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  reservationId String?
+  saleId        String?
+  amountMinor   Int
+  type          String
+  description   String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([reservationId])
+}
+
+model LoyaltyPointTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  reservationId String?
+  saleId        String?
+  points        Int
+  type          String
+  description   String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([reservationId])
 }
 
 model ReservationCourt {

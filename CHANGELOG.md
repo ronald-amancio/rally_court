@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 - Customer credit, refunds, and loyalty points
+
+- Added automatic credit reconciliation for confirmed reservations left unconsumed for at least 24 hours.
+- Added reusable account credit for reservation deposits and customer-linked POS purchases.
+- Added customer refund history and upcoming reservation notification details.
+- Added an administrator-only Point System leaderboard with grid and KPI-card layouts.
+- Added persistent points and account-credit ledgers to the Prisma schema.
+
 ## 2026-12-03 - Past reservation date protection
 
 - Replaced the scheduler's full-width warning with a responsive notification bubble anchored above the calendar date that triggered it; it automatically closes after five seconds.

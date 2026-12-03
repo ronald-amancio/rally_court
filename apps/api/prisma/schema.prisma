@@ -296,7 +296,9 @@ model Holiday {
   name              String
   global            Boolean  @default(true)
   holidayTypes      String[]
-  closed            Boolean  @default(true)
+  classification    String   @default("PUBLIC_HOLIDAY")
+  closed            Boolean  @default(false)
+  adminManaged      Boolean  @default(false)
   source            String   @default("NAGER_DATE")
   active            Boolean  @default(true)
   createdAt         DateTime @default(now())

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03 - Administrator-managed holiday operations
+
+- Changed newly imported holidays to remain open for reservations by default.
+- Added editable holiday classifications: Public, Regular, Special Non-working, Special Working, and Observance.
+- Added an administrator Open/Closed booking control for every holiday.
+- Selecting Regular Holiday initially suggests Closed, but administrators can reopen it for holiday operations or promotions.
+- Preserved administrator decisions across future automatic holiday synchronizations.
+- Added a clear link between open holiday dates and the existing Promotions settings workflow.
+
 ## 2026-12-03 - Global holiday calendar and timezone settings
 
 - Added global country, subdivision/state, and IANA timezone settings.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-03 - Global holiday calendar and timezone settings
+
+- Added global country, subdivision/state, and IANA timezone settings.
+- Added automatic public-holiday synchronization for the previous, current, and next year.
+- Stored synchronized regular and special holidays in PostgreSQL so calendar reads do not depend on a live provider call.
+- Added manual special-date API support for business-specific holidays and events.
+- Marked holidays in the reservation calendar with names, types, closure state, and hover details.
+- Prevented reservation creation on holidays configured as closed, with server-side timezone-aware validation.
+- Added a responsive Settings screen for holiday synchronization and the stored holiday list.
+
 ## 2026-12-03 - Multi-court reservation checkout
 
 - Added multiple-court selection to one reservation checkout with toggle and remove controls.

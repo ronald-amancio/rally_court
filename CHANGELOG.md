@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 - Reservations page rendering hotfix
+
+- Fixed an automatic-semicolon-insertion issue that caused the Reservations component to return before rendering its calendar, account-credit panel, and reservation grid.
+
 ## 2026-12-03 - Customer credit, refunds, and loyalty points
 
 - Added automatic credit reconciliation for confirmed reservations left unconsumed for at least 24 hours.

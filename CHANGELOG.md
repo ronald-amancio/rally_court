@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 - Cancelled deposit checkout release
+
+- Pending deposit checkouts no longer appear as reserved calendar events.
+- Cancelling or closing an unpaid reservation checkout now cancels its pending payment and reservation, immediately releasing the court schedule.
+
+
 ## 2026-12-03 - Reservations page rendering hotfix
 
 - Fixed an automatic-semicolon-insertion issue that caused the Reservations component to return before rendering its calendar, account-credit panel, and reservation grid.

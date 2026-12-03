@@ -1,5 +1,15 @@
 # Project Status
 
+## December 3, 2026 - Account credit and customer point system
+
+- Added stored customer credit balances and auditable credit/refund transactions.
+- Added 24-hour reconciliation for confirmed reservations that expired without check-in or completion, including restoration of unreleased product stock.
+- Added customer refund history, available-credit summary, and detailed upcoming-reservation notifications.
+- Added account-credit payment for reservation deposits and customer-linked POS purchases.
+- Added administrator-only Point System navigation with descending leaderboard, grid view, and KPI-card view.
+- Added loyalty point transaction history based on confirmed reservations and completed sales.
+- Anchored past-date warnings directly above the clicked calendar date.
+
 ## December 3, 2026 - Past reservation date protection
 
 - Past-date reservation validation is enforced in the scheduler, reservation form, and API.

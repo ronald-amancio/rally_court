@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 - Past reservation date protection
+
+- Past calendar days are visibly disabled and show a warning instead of opening the reservation form.
+- The reservation form prevents past start times, displays an inline explanation, and disables Continue to deposit.
+- The API rejects past reservation timestamps so the rule cannot be bypassed from the client.
+
 ## 2026-12-03 - Administrator-managed holiday operations
 
 - Changed newly imported holidays to remain open for reservations by default.

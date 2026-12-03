@@ -1,5 +1,9 @@
 # Rally Court AI Brain
 
+## Past reservation date invariant
+
+- A new reservation start time must be strictly later than the server's current time. Past calendar days remain visible for history, but cannot initiate a new booking.
+
 ## Administrator-managed holiday operations
 
 - Imported holidays are informational calendar labels and default to Open; a provider record must not close bookings by itself.

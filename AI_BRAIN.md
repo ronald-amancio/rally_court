@@ -1,5 +1,12 @@
 # Rally Court AI Brain
 
+## Reservation calendar views
+
+- The reservation scheduler has a detailed Month view and a collapsible Year view.
+- Year view presents all 12 months as responsive cards containing weekday initials and date buttons only; reservation, holiday, closure, and fully reserved states remain color-coded.
+- Year navigation moves one year at a time. Selecting a date card returns to Month view for that month and date, where normal availability and reservation validation continue.
+- Month view remains the booking surface and retains past-date warnings, holiday restrictions, availability slots, and reservation details.
+
 ## Header session actions
 
 - Logout belongs in the top-right header action group immediately after the Light/Dark mode control; it is no longer rendered in the sidebar.

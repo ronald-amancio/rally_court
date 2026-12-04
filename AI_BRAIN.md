@@ -1,5 +1,11 @@
 # Rally Court AI Brain
 
+## Header session actions
+
+- Logout belongs in the top-right header action group immediately after the Light/Dark mode control; it is no longer rendered in the sidebar.
+- The desktop control shows the logout icon and label. At mobile widths it becomes an icon-only 40px touch target with `title` and `aria-label` preserved.
+- The notification, theme, and logout controls remain grouped and right-aligned as the viewport changes.
+
 ## Authenticated role visibility
 
 - The persistent sidebar account card displays the signed-in user's role directly beneath their name so test accounts can be distinguished immediately.

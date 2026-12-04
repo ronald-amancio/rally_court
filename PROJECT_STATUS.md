@@ -1,5 +1,12 @@
 # Project Status
 
+## December 5, 2026 - Signed-in user role visibility
+
+- Added authenticated role badges beneath the current user's name in the persistent sidebar account card.
+- Updated the profile dialog and User Management grid to display all assigned roles consistently.
+- Added responsive, role-specific styling for desktop, collapsed navigation, and mobile layouts.
+- Kept authorization server-controlled; the new badges only present role data returned by the authenticated API.
+
 ## December 3, 2026 - Pending reservation checkout release
 
 - Reservation calendar occupancy is now limited to confirmed, checked-in, or completed reservations.

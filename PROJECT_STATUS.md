@@ -1,5 +1,12 @@
 # Project Status
 
+## December 5, 2026 - Collapsible yearly reservation calendar
+
+- Added a Month view / Year view toggle to the reservation scheduler.
+- Added a responsive 12-card annual calendar with date-only month cards.
+- Preserved color indicators for reservations, holidays, closures, and fully reserved dates.
+- Selecting an annual date opens its detailed month without bypassing booking validation.
+
 ## December 5, 2026 - Responsive header logout
 
 - Moved Logout from the bottom of the sidebar to the header beside the Light/Dark mode button.

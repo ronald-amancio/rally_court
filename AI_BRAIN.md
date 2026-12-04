@@ -1,5 +1,13 @@
 # Rally Court AI Brain
 
+## Authenticated role visibility
+
+- The persistent sidebar account card displays the signed-in user's role directly beneath their name so test accounts can be distinguished immediately.
+- The profile dialog displays every assigned role, not only the primary role. The User Management grid uses the same shared role-badge presentation.
+- Role labels come from the authenticated API profile (`role` and `roles`) and must never be inferred from visible navigation items or client-side route access.
+- Role badges are informational. API authorization remains the security boundary and the source of truth for permissions.
+- Distinct, responsive badge colors identify Super Administrator, Administrator, Court Manager, Cashier, Inventory Staff, and Customer roles while remaining readable in light and dark themes.
+
 ## Reservation payment holds and cancellation
 
 - `AWAITING_PAYMENT` reservations are checkout holds, not confirmed bookings, and must not appear as reserved calendar events.

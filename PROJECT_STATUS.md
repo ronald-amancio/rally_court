@@ -1,5 +1,11 @@
 # Project Status
 
+## December 5, 2026 - Responsive header logout
+
+- Moved Logout from the bottom of the sidebar to the header beside the Light/Dark mode button.
+- Added responsive behavior that retains the label on desktop and uses an accessible icon-only control on smaller screens.
+- Kept notification, theme, and session actions aligned across desktop and mobile layouts.
+
 ## December 5, 2026 - Signed-in user role visibility
 
 - Added authenticated role badges beneath the current user's name in the persistent sidebar account card.

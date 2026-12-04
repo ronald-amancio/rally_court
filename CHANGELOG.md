@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 - Collapsible annual reservation calendar
+
+- Added a collapsible Year view containing all 12 months in responsive calendar cards.
+- Kept the expanded Month view for availability details and new-reservation selection.
+- Added year navigation and date-to-month drill-down behavior.
+- Retained visual state markers for reservations, holidays, closures, and fully reserved days.
+
 ## 2026-12-05 - Responsive header logout
 
 - Moved Logout from the sidebar to the top-right header beside the Light/Dark mode control.

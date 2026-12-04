@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 - Responsive header logout
+
+- Moved Logout from the sidebar to the top-right header beside the Light/Dark mode control.
+- Added a compact icon-only mobile presentation with accessible labeling and a desktop text label.
+- Improved header action spacing for narrow phone layouts.
+
 ## 2026-12-05 - Current user role display
 
 - Added role badges to the signed-in account card so Administrator, Cashier, Customer, and other accounts are immediately distinguishable.

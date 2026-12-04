@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 - Current user role display
+
+- Added role badges to the signed-in account card so Administrator, Cashier, Customer, and other accounts are immediately distinguishable.
+- Displayed every assigned role in the profile dialog and standardized the User Management role presentation.
+- Added responsive, role-specific badge colors without changing the API's authorization rules.
+
 ## 2026-12-03 - Cancelled deposit checkout release
 
 - Pending deposit checkouts no longer appear as reserved calendar events.
